@@ -1,0 +1,3414 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, getDoc, onSnapshot, collection,
+    addDoc, deleteDoc, updateDoc, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBiRoZscjO8vS-5k1fLEe5M6Erd4tllTGA",
+    authDomain: "ida-tracker-e369a.firebaseapp.com",
+    projectId: "ida-tracker-e369a",
+    storageBucket: "ida-tracker-e369a.firebasestorage.app",
+    messagingSenderId: "765992501241",
+    appId: "1:765992501241:web:76b2bc2577425b01ccc728",
+    measurementId: "G-X39JDCY8GH"
+  };
+
+  const fbApp = initializeApp(firebaseConfig);
+  const db = getFirestore(fbApp);
+
+  // Expose to the rest of the app (loaded as classic scripts below)
+  window.__fb = {
+    db, doc, setDoc, getDoc, onSnapshot, collection,
+    addDoc, deleteDoc, updateDoc, query, orderBy
+  };
+  window.__fbReadyFlag = true; // set a flag in addition to the event, in case the event fires
+                                 // before the classic script below has attached its listener
+  window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BIGJOE PT · Performance — Ida</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#09090B;--surface:#121216;--card:#1A1A20;--card2:#22222A;
+  --border:#2B2B34;--border2:#3A3A46;
+  --teal:#FF5A1F;--teal-dim:#D9480F;--teal-bg:rgba(255,90,31,.08);
+  --pink:#F472B6;--pink-bg:rgba(244,114,182,.08);
+  --amber:#FBBF24;--amber-bg:rgba(251,191,36,.08);
+  --red:#F87171;--red-bg:rgba(248,113,113,.08);
+  --green:#4ADE80;--green-bg:rgba(74,222,128,.08);
+  --purple:#A78BFA;--purple-bg:rgba(167,139,250,.08);
+  --blue:#60A5FA;--blue-bg:rgba(96,165,250,.08);
+  --text:#E8EBF4;--text2:#9CA3AF;--text3:#6B7280;
+  --font:'SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --r:12px;--r2:8px;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px;font-size:14px}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(9,9,11,.96);
+  backdrop-filter:blur(20px);border-top:1px solid var(--border);
+  display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:10px 4px 8px;cursor:pointer;border:none;background:none;
+  color:var(--text3);transition:color .15s;gap:4px;font-family:var(--font)}
+.nav-btn.on{color:var(--teal)}
+.nav-icon{font-size:20px;line-height:1}
+.nav-label{font-size:10px;font-weight:500;letter-spacing:.02em}
+
+/* HEADER */
+.header{background:linear-gradient(180deg,#14100E 0%,var(--bg) 100%);
+  padding:52px 16px 0;border-bottom:1px solid var(--border)}
+.hrow{display:flex;align-items:center;gap:12px;padding-bottom:16px}
+.avatar{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#FF5A1F,#FFB020);color:#09090B;font-weight:900;letter-spacing:-1px;
+  display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.htitle{font-size:17px;font-weight:800;letter-spacing:.02em}
+.hsub{font-size:12px;color:var(--text2);margin-top:2px}
+.hbadge{margin-left:auto;background:var(--red-bg);color:var(--red);
+  border:1px solid rgba(248,113,113,.3);border-radius:20px;
+  padding:3px 10px;font-size:11px;font-weight:500;white-space:nowrap}
+
+/* TABS */
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 16px;gap:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:10px 14px;font-size:13px;font-weight:500;
+  color:var(--text3);border:none;background:none;cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .12s;font-family:var(--font)}
+.tab.on{color:var(--teal);border-bottom-color:var(--teal)}
+
+/* PAGES */
+.page{display:none;padding:16px;animation:fadeIn .2s ease}
+.page.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.card2{background:var(--card2);border:1px solid var(--border2);border-radius:var(--r2);padding:12px;margin-bottom:8px}
+.section-label{font-size:11px;font-weight:600;color:var(--text3);
+  letter-spacing:.06em;text-transform:uppercase;margin:0 0 10px}
+
+/* GOALS CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:5px 12px;font-size:12px;color:var(--text2)}
+
+/* WEEK GRID */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
+.wday{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;
+  justify-content:center;font-size:11px;font-weight:500;
+  background:var(--card2);color:var(--text3);cursor:pointer;transition:all .12s}
+.wday.gym{background:var(--teal-bg);color:var(--teal);border:1px solid rgba(255,90,31,.2)}
+.wday.mt{background:var(--green-bg);color:var(--green);border:1px solid rgba(74,222,128,.2)}
+.wday.run{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(96,165,250,.2)}
+.wday.rest{background:var(--card2);color:var(--text3)}
+.wday.today{outline:2px solid var(--teal);outline-offset:2px}
+
+/* PROGRAM ACCORDION */
+.phase-block{margin-bottom:8px}
+.phase-head{display:flex;align-items:center;gap:10px;padding:12px 14px;
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  cursor:pointer;transition:background .1s}
+.phase-block.open .phase-head{border-radius:var(--r) var(--r) 0 0;border-bottom-color:transparent}
+.phase-pip{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.phase-name{font-size:14px;font-weight:500;flex:1}
+.phase-wks{font-size:12px;color:var(--text3)}
+.phase-chev{font-size:11px;color:var(--text3);transition:transform .15s}
+.phase-block.open .phase-chev{transform:rotate(90deg)}
+.phase-body{display:none;border:1px solid var(--border);border-top:none;
+  border-radius:0 0 var(--r) var(--r)}
+.phase-block.open .phase-body{display:block}
+.phase-focus{padding:10px 14px;font-size:12px;color:var(--text2);line-height:1.55;
+  border-bottom:1px solid var(--border);border-left:3px solid var(--teal);
+  background:var(--teal-bg)}
+
+.week-row{border-bottom:1px solid var(--border)}
+.week-row:last-child{border-bottom:none}
+.week-head{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
+.week-num{font-size:11px;font-weight:600;color:var(--teal);
+  background:var(--teal-bg);border-radius:6px;padding:2px 8px;flex-shrink:0}
+.week-title{font-size:13px;font-weight:500;flex:1}
+.week-chev{font-size:10px;color:var(--text3);transition:transform .15s}
+.week-row.open .week-chev{transform:rotate(90deg)}
+.week-body{display:none;padding:0 14px 14px}
+.week-row.open .week-body{display:block}
+
+.sessions{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.sess{border-radius:var(--r2);padding:10px 12px;border:1px solid transparent}
+.sess-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sess-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sess-label{font-size:12px;font-weight:600}
+.sess-note{font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:6px}
+.ex-table{width:100%;border-collapse:collapse}
+.ex-table tr{border-top:1px solid rgba(255,255,255,.04)}
+.ex-table tr:first-child{border-top:none}
+.ex-table td{padding:4px 0;font-size:11px}
+.ex-table td:first-child{color:var(--text)}
+.ex-table td:last-child{color:var(--teal-dim);text-align:right;padding-left:8px}
+.s-legs{background:rgba(21,101,192,.12);border-color:rgba(21,101,192,.25)}
+.s-legs .sess-label{color:#64B5F6}
+.s-legs .sess-dot{background:#1565C0}
+.s-upper{background:rgba(106,27,154,.12);border-color:rgba(106,27,154,.25)}
+.s-upper .sess-label{color:#CE93D8}
+.s-upper .sess-dot{background:#6A1B9A}
+.s-cond{background:rgba(46,125,50,.12);border-color:rgba(46,125,50,.25)}
+.s-cond .sess-label{color:#81C784}
+.s-cond .sess-dot{background:#2E7D32}
+.s-power{background:rgba(183,28,28,.12);border-color:rgba(183,28,28,.25)}
+.s-power .sess-label{color:#EF9A9A}
+.s-power .sess-dot{background:#B71C1C}
+.s-mt{background:rgba(27,94,32,.12);border-color:rgba(27,94,32,.25)}
+.s-mt .sess-label{color:#A5D6A7}
+.s-mt .sess-dot{background:#1B5E20}
+.s-run{background:rgba(13,71,161,.1);border-color:rgba(13,71,161,.2)}
+.s-run .sess-label{color:#90CAF9}
+.s-run .sess-dot{background:#0D47A1}
+.s-deload{background:var(--amber-bg);border-color:rgba(251,191,36,.2)}
+.s-deload .sess-label{color:var(--amber)}
+.s-deload .sess-dot{background:var(--amber)}
+.s-rest{background:var(--card2);border-color:var(--border2)}
+.s-rest .sess-label{color:var(--text3)}
+
+/* MENISK WARNING */
+.menisk-pill{display:flex;align-items:center;gap:8px;background:rgba(251,191,36,.1);
+  border:1px solid rgba(251,191,36,.3);border-radius:var(--r2);
+  padding:8px 12px;margin-bottom:12px;font-size:11px;color:var(--amber);font-weight:500}
+
+/* CYCLE */
+.cycle-phases{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.c-phase{border-radius:var(--r);padding:12px;border:1px solid transparent;text-align:center}
+.c-phase-name{font-size:12px;font-weight:600;margin-bottom:3px}
+.c-phase-days{font-size:10px;opacity:.7;margin-bottom:6px}
+.c-phase-rec{font-size:10px;line-height:1.4;opacity:.85}
+.cp-men{background:rgba(244,114,182,.1);border-color:rgba(244,114,182,.25);color:var(--pink)}
+.cp-fol{background:var(--green-bg);border-color:rgba(74,222,128,.2);color:var(--green)}
+.cp-ovu{background:var(--amber-bg);border-color:rgba(251,191,36,.2);color:var(--amber)}
+.cp-lut{background:var(--purple-bg);border-color:rgba(167,139,250,.2);color:var(--purple)}
+
+.cycle-setup{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.cycle-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em}
+.field input,.field select{height:38px;padding:0 10px;border-radius:var(--r2);
+  border:1px solid var(--border2);background:var(--card2);
+  color:var(--text);font-size:13px;font-family:var(--font);width:100%}
+.field input:focus,.field select:focus{outline:none;border-color:var(--teal)}
+.field textarea{padding:10px;border-radius:var(--r2);border:1px solid var(--border2);
+  background:var(--card2);color:var(--text);font-size:13px;
+  font-family:var(--font);width:100%;resize:none;line-height:1.5}
+.field textarea:focus{outline:none;border-color:var(--teal)}
+
+.btn{height:40px;border-radius:var(--r2);border:none;
+  background:var(--teal);color:#000;font-size:13px;font-weight:600;
+  cursor:pointer;font-family:var(--font);width:100%;transition:opacity .12s}
+.btn:hover{opacity:.85}
+.btn-ghost{background:var(--card2);color:var(--text2);border:1px solid var(--border2)}
+
+.cycle-bar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin:10px 0}
+.cb-seg{flex:1;border-radius:2px}
+.current-phase-card{border-radius:var(--r);padding:14px;margin-bottom:12px}
+
+/* LOG ENTRIES */
+.log-entry{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px;margin-bottom:8px}
+.entry-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.entry-tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px}
+.entry-date{font-size:11px;color:var(--text3)}
+.entry-title{font-size:13px;font-weight:500;margin-bottom:4px}
+.entry-body{font-size:12px;color:var(--text2);line-height:1.55}
+.entry-meta{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.entry-chip{font-size:10px;color:var(--text3);background:var(--card2);
+  border-radius:10px;padding:2px 7px}
+.del-btn{background:none;border:none;color:var(--text3);cursor:pointer;
+  font-size:16px;padding:2px 4px;line-height:1}
+
+/* READINESS */
+.rs-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.rs-card{border-radius:var(--r);padding:12px;text-align:center;border:1px solid transparent}
+.rs-score{font-size:24px;font-weight:600;margin-bottom:2px}
+.rs-label{font-size:11px}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px;text-align:center}
+.stat-val{font-size:22px;font-weight:600;color:var(--teal);margin-bottom:2px}
+.stat-label{font-size:10px;color:var(--text3)}
+
+/* EMPTY */
+.empty{text-align:center;padding:32px 16px;color:var(--text3);font-size:13px}
+.empty-icon{font-size:32px;margin-bottom:8px}
+
+/* TOGGLE ROW */
+.toggle-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.toggle-btn{padding:6px 12px;border-radius:20px;border:1px solid var(--border2);
+  background:var(--card2);color:var(--text3);font-size:12px;cursor:pointer;
+  font-family:var(--font);transition:all .12s}
+.toggle-btn.on{background:var(--teal-bg);border-color:rgba(255,90,31,.4);color:var(--teal)}
+
+/* KNEE RULES */
+.rule-card{border-radius:var(--r);padding:14px;margin-bottom:10px;border:1px solid transparent}
+.rule-ok{background:var(--green-bg);border-color:rgba(74,222,128,.2)}
+.rule-warn{background:var(--amber-bg);border-color:rgba(251,191,36,.2)}
+.rule-stop{background:var(--red-bg);border-color:rgba(248,113,113,.2)}
+.rule-title{font-size:13px;font-weight:600;margin-bottom:8px}
+.rule-ok .rule-title{color:var(--green)}
+.rule-warn .rule-title{color:var(--amber)}
+.rule-stop .rule-title{color:var(--red)}
+.rule-list{list-style:none}
+.rule-list li{font-size:12px;color:var(--text2);padding:3px 0;
+  border-top:1px solid rgba(255,255,255,.04);display:flex;gap:6px}
+.rule-list li:first-child{border-top:none}
+.rule-list li::before{content:'—';color:var(--text3);flex-shrink:0}
+
+/* DIARY MOOD */
+.mood-row{display:flex;gap:8px;justify-content:space-between;margin-bottom:10px}
+.mood-btn{flex:1;aspect-ratio:1;border-radius:var(--r2);border:1px solid var(--border2);
+  background:var(--card2);font-size:20px;cursor:pointer;display:flex;
+  align-items:center;justify-content:center;transition:all .12s;max-width:52px}
+.mood-btn.on{border-color:var(--teal);background:var(--teal-bg);transform:scale(1.08)}
+
+/* PROGRESS RING */
+.progress-ring{position:relative;width:80px;height:80px}
+.progress-ring svg{transform:rotate(-90deg)}
+.ring-label{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:18px;font-weight:600}
+.ring-sub{font-size:9px;color:var(--text3)}
+
+/* LOG EXERCISE TABLE */
+.log-ex-row{display:grid;grid-template-columns:1fr 90px 80px;gap:6px;
+  align-items:center;padding:6px 0;border-top:1px solid var(--border2)}
+.log-ex-row:first-child{border-top:none}
+.log-ex-name{font-size:12px;color:var(--text);line-height:1.3}
+.log-ex-input{height:34px;padding:0 8px;border-radius:var(--r2);
+  border:1px solid var(--border2);background:var(--card2);
+  color:var(--text);font-size:12px;font-family:var(--font);width:100%;text-align:center}
+.log-ex-input:focus{outline:none;border-color:var(--teal)}
+.log-ex-label{font-size:9px;color:var(--text3);text-align:center;margin-top:2px}
+.hist-card{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px;margin-bottom:8px;cursor:pointer}
+.hist-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hist-title{font-size:13px;font-weight:600}
+.hist-date{font-size:11px;color:var(--text3)}
+.hist-body{display:none;margin-top:8px}
+.hist-card.open .hist-body{display:block}
+.hist-ex-row{display:flex;justify-content:space-between;padding:3px 0;
+  font-size:12px;border-top:1px solid var(--border2)}
+.hist-ex-row:first-child{border-top:none}
+.hist-ex-name{color:var(--text2)}
+.hist-ex-val{color:var(--teal);font-weight:500}
+.knee-badge{font-size:10px;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
+
+
+/* EDITOR */
+.edit-phase-card{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px;margin-bottom:8px}
+.edit-phase-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.edit-phase-input{font-size:13px;font-weight:600;background:none;border:none;
+  color:var(--text);font-family:var(--font);flex:1;padding:4px}
+.edit-phase-input:focus{outline:1px solid var(--teal);border-radius:4px}
+.edit-week-item{display:flex;align-items:center;gap:8px;padding:8px;
+  background:var(--card2);border-radius:var(--r2);margin-bottom:6px;cursor:pointer}
+.edit-week-item:hover{background:var(--border2)}
+.ew-num{font-size:11px;font-weight:600;color:var(--teal);flex-shrink:0}
+.ew-title{font-size:12px;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{background:none;border:none;color:var(--text3);cursor:pointer;
+  font-size:16px;padding:4px 6px;line-height:1;flex-shrink:0}
+.icon-btn:hover{color:var(--text)}
+.icon-btn.danger:hover{color:var(--red)}
+
+.edit-sess-card{background:var(--card2);border:1px solid var(--border2);
+  border-radius:var(--r2);padding:10px;margin-bottom:8px}
+.edit-sess-row{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.edit-input{height:34px;padding:0 10px;border-radius:var(--r2);
+  border:1px solid var(--border2);background:var(--card);
+  color:var(--text);font-size:12px;font-family:var(--font);width:100%}
+.edit-input:focus{outline:none;border-color:var(--teal)}
+.edit-select{height:34px;padding:0 8px;border-radius:var(--r2);
+  border:1px solid var(--border2);background:var(--card);
+  color:var(--text);font-size:12px;font-family:var(--font)}
+.edit-ex-row{display:grid;grid-template-columns:1fr 90px 28px;gap:6px;margin-bottom:5px}
+.edit-note-input{width:100%;padding:8px 10px;border-radius:var(--r2);
+  border:1px solid var(--border2);background:var(--card);color:var(--text2);
+  font-size:11px;font-family:var(--font);margin-bottom:6px}
+
+.edit-actions{display:flex;gap:6px;margin-top:8px}
+.small-btn{flex:1;height:32px;border-radius:var(--r2);border:1px solid var(--border2);
+  background:var(--card);color:var(--text2);font-size:11px;cursor:pointer;font-family:var(--font)}
+.small-btn:hover{background:var(--border2)}
+.small-btn.add{color:var(--teal);border-color:rgba(255,90,31,.3)}
+.small-btn.danger{color:var(--red);border-color:rgba(248,113,113,.3)}
+
+.editor-toolbar{display:flex;gap:8px;margin-bottom:14px}
+.editor-toolbar .btn{flex:1}
+.editor-toolbar .btn-ghost{flex:1}
+.editor-warn{background:var(--amber-bg);border:1px solid rgba(251,191,36,.25);
+  border-radius:var(--r2);padding:10px 12px;font-size:11px;color:var(--amber);
+  margin-bottom:14px;line-height:1.5}
+.file-input-hidden{display:none}
+
+
+/* ── Øvelses-animation ── */
+.exl{cursor:pointer}
+.exl:after{content:" ▶";font-size:8px;color:var(--teal)}
+#exm{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:999;display:none;align-items:flex-end;justify-content:center}
+#exm.on{display:flex}
+#exm .box{background:var(--card,#161b22);border:1px solid var(--border);border-radius:18px 18px 0 0;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:16px}
+.exm-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.exm-t{font-size:16px;font-weight:700}
+.exm-x{background:none;border:none;color:var(--text2);font-size:24px;cursor:pointer}
+.exm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.exm-grid svg{width:100%;height:auto;background:linear-gradient(180deg,#F2F3F6,#DADDE3);border-radius:14px;display:block}
+.exm-row{display:flex;gap:12px;align-items:center;margin-top:6px}
+.exm-row .fgx{width:168px;flex-shrink:0}
+.exm-row .fgx svg{width:100%;display:block;background:linear-gradient(180deg,#F2F3F6,#DADDE3);border-radius:14px}
+.hl{animation:mp 1.2s ease-in-out infinite}.hl.s{animation-name:ms}
+.exm-lbl{font-size:10px;text-align:center;color:var(--text2);margin-top:2px}
+.mg path{fill:#E4E6EB;stroke:#8B919C;stroke-width:.7;stroke-linejoin:round}
+.mg.p path{fill:url(#gP);stroke:#9E1220;animation:mp 1.2s ease-in-out infinite}
+.mg.s path{fill:url(#gS);stroke:#B8651B;animation:ms 1.2s ease-in-out infinite}
+@keyframes mp{0%,100%{opacity:.78}50%{opacity:1}}
+@keyframes ms{0%,100%{opacity:.6}50%{opacity:.95}}
+.bd{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.18);stroke-width:.6}
+.fig line,.fig circle{stroke:#E6EDF3;stroke-width:3;stroke-linecap:round;fill:none}
+.fig .hd{fill:#E6EDF3}
+.fig .eq{stroke:#FF5A1F}.fig line,.fig circle{stroke:#E8EBF4}
+.leg{display:flex;gap:12px;font-size:11px;color:var(--text2);margin:4px 0 8px}
+.leg i.g{background:#E5202E}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.exm-cue{font-size:12px;color:var(--text2);line-height:1.7}
+@keyframes hinge{0%,100%{transform:rotate(0)}50%{transform:rotate(70deg)}}
+@keyframes thrustT{0%,100%{transform:translateY(14px) rotate(0)}50%{transform:translateY(0) rotate(0)}}
+@keyframes pressA{0%,100%{transform:scaleX(.45)}50%{transform:scaleX(1)}}
+@keyframes pullU{0%,100%{transform:translateY(26px)}50%{transform:translateY(0)}}
+@keyframes curlF{0%,100%{transform:rotate(0)}50%{transform:rotate(-120deg)}}
+@keyframes bob{0%,100%{transform:translateX(-10px)}50%{transform:translateX(10px)}}
+@keyframes swingA{0%,100%{transform:rotate(25deg)}50%{transform:rotate(-70deg)}}
+@keyframes calfU{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="hrow">
+    <div class="avatar">BJ</div>
+    <div>
+      <div class="htitle">Ida Løvenskjold</div>
+      <div class="hsub">BIGJOE PT · PERFORMANCE · 12 uger</div>
+    </div>
+    <div class="hbadge">⚠️ Menisk</div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" onclick="showPage('hjem',this)">Hjem</button>
+    <button class="tab" onclick="showPage('program',this)">Program</button>
+    <button class="tab" onclick="showPage('log',this)">Log</button>
+    <button class="tab" onclick="showPage('cyklus',this)">Cyklus</button>
+    <button class="tab" onclick="showPage('dagbog',this)">Dagbog</button>
+    <button class="tab" onclick="showPage('knae',this)">Knæregler</button>
+    <button class="tab" onclick="showPage('op',this)">Operation</button>
+    <button class="tab" onclick="showPage('rediger',this)">Rediger</button>
+  </div>
+</div>
+
+<!-- ══════════════ HJEM ══════════════ -->
+<div id="page-hjem" class="page on">
+
+  <div class="menisk-pill">⚠️ Ingen spring · Ingen rotation · Ingen tunge knælaster · Stop ved låsning</div>
+
+  <div class="chips">
+    <div class="chip">⚡ Eksplosiv + hurtig</div>
+    <div class="chip">⚖️ Lean –5-7 kg</div>
+    <div class="chip">💪 Mere muskuløs</div>
+    <div class="chip">🏃 Zone 2 løb</div>
+  </div>
+
+  <div class="section-label">Denne uge</div>
+  <div class="card" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div class="progress-ring">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="34" fill="none" stroke="var(--border2)" stroke-width="6"/>
+          <circle id="prog-ring" cx="40" cy="40" r="34" fill="none" stroke="var(--teal)"
+            stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6"
+            stroke-dashoffset="213.6" style="transition:stroke-dashoffset .5s"/>
+        </svg>
+        <div class="ring-label"><span id="prog-num">0</span><span class="ring-sub">sessioner</span></div>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:15px;font-weight:600;margin-bottom:4px" id="week-label">Uge 1</div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px" id="week-phase">Styrke Base</div>
+        <div style="font-size:11px;color:var(--text3)" id="week-focus">Volumen + ren mekanik</div>
+      </div>
+    </div>
+    <div class="week-grid" id="week-mini"></div>
+  </div>
+
+  <div class="section-label">Dagens session</div>
+  <div class="card" id="today-card">
+    <div style="font-size:13px;color:var(--text2)">Vælg en uge i Program-fanen for at se dagens øvelser.</div>
+  </div>
+
+  <div class="section-label">Readiness check</div>
+  <div class="card">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Søvn + Energi + Knæ = /15</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <div class="field" style="flex:1"><div class="field-label">Søvn /5</div><input type="number" min="1" max="5" id="r-sovn" placeholder="1-5"></div>
+      <div class="field" style="flex:1"><div class="field-label">Energi /5</div><input type="number" min="1" max="5" id="r-energi" placeholder="1-5"></div>
+      <div class="field" style="flex:1"><div class="field-label">Knæ /5</div><input type="number" min="1" max="5" id="r-knae" placeholder="1-5"></div>
+    </div>
+    <div id="readiness-result" style="display:none;border-radius:var(--r2);padding:10px;text-align:center;font-weight:600;font-size:14px;margin-bottom:10px"></div>
+    <button class="btn" onclick="checkReadiness()">Tjek readiness</button>
+  </div>
+
+  <div class="section-label">Seneste noter</div>
+  <div id="hjem-diary-preview"></div>
+</div>
+
+<!-- ══════════════ LOG ══════════════ -->
+<div id="page-log" class="page">
+
+  <div class="section-label">Log session</div>
+  <div class="card">
+    <div class="cycle-row">
+      <div class="field"><div class="field-label">Uge</div>
+        <select id="log-week-sel">
+          <option value="">Vælg uge</option>
+        </select>
+      </div>
+      <div class="field"><div class="field-label">Session</div>
+        <select id="log-sess-sel">
+          <option value="">Vælg session</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <div class="field-label">Dato</div>
+      <input type="date" id="log-date">
+    </div>
+    <div id="log-exercise-fields" style="display:none"></div>
+    <div id="log-submit-row" style="display:none">
+      <div class="field" style="margin-bottom:10px">
+        <div class="field-label">Knæreaktion efter session (0-10)</div>
+        <input type="number" id="log-knee-score" min="0" max="10" placeholder="0 = ingen smerte">
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <div class="field-label">Notater</div>
+        <textarea id="log-session-notes" rows="2" placeholder="Hvordan gik det? Knæreaktion?"></textarea>
+      </div>
+      <button class="btn" onclick="saveSessionLog()">Gem session</button>
+    </div>
+  </div>
+
+  <div class="section-label">Historik</div>
+  <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap" id="log-filter-row">
+    <button class="toggle-btn on" onclick="filterLog('all',this)">Alle</button>
+  </div>
+  <div id="log-history"></div>
+
+</div>
+
+<!-- ══════════════ PROGRAM ══════════════ -->
+<div id="page-program" class="page">
+  <div class="menisk-pill">⚠️ Ingen spring · rotation · tunge knælaster</div>
+  <div class="section-label">Vælg aktiv uge</div>
+  <div class="toggle-row" id="week-selector"></div>
+  <div id="program-content"></div>
+</div>
+
+<!-- ══════════════ CYKLUS ══════════════ -->
+<div id="page-cyklus" class="page">
+
+  <div class="section-label">Opsætning</div>
+  <div class="cycle-setup">
+    <div class="cycle-row">
+      <div class="field"><div class="field-label">Cyklusstart (dato)</div><input type="date" id="c-start"></div>
+      <div class="field"><div class="field-label">Cykluslængde (dage)</div><input type="number" id="c-len" value="28" min="21" max="40"></div>
+    </div>
+    <button class="btn" onclick="saveCycleSetup()">Gem opsætning</button>
+  </div>
+
+  <div class="section-label">Nuværende fase</div>
+  <div id="current-phase-display"></div>
+
+  <div class="section-label">Faseoversigt</div>
+  <div class="cycle-phases">
+    <div class="c-phase cp-men">
+      <div class="c-phase-name">🔴 Menstruation</div>
+      <div class="c-phase-days">Dag 1–5</div>
+      <div class="c-phase-rec">Reducer intensitet. Mobilitet + Zone 2 er perfekt.</div>
+    </div>
+    <div class="c-phase cp-fol">
+      <div class="c-phase-name">🌱 Follikulær</div>
+      <div class="c-phase-days">Dag 6–13</div>
+      <div class="c-phase-rec">Bedste fase til tung styrke og nye PR'er. Pres på.</div>
+    </div>
+    <div class="c-phase cp-ovu">
+      <div class="c-phase-name">⚡ Ovulation</div>
+      <div class="c-phase-days">Dag 14–16</div>
+      <div class="c-phase-rec">Peak power. Ideal til Dag 4 power.</div>
+    </div>
+    <div class="c-phase cp-lut">
+      <div class="c-phase-name">🌙 Luteal</div>
+      <div class="c-phase-days">Dag 17–28</div>
+      <div class="c-phase-rec">Moderat intensitet. Ekstra restitution. Vær opmærksom.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Daglig log</div>
+  <div class="card">
+    <div class="cycle-row">
+      <div class="field"><div class="field-label">Dato</div><input type="date" id="cl-date"></div>
+      <div class="field"><div class="field-label">Cyklusdag</div><input type="number" id="cl-day" min="1" max="40" placeholder="1-40"></div>
+    </div>
+    <div class="cycle-row">
+      <div class="field"><div class="field-label">Humør (1-5)</div><input type="number" id="cl-mood" min="1" max="5" placeholder="1-5"></div>
+      <div class="field"><div class="field-label">Energi (1-5)</div><input type="number" id="cl-energy" min="1" max="5" placeholder="1-5"></div>
+    </div>
+    <div class="cycle-row">
+      <div class="field"><div class="field-label">Kramper (0-3)</div><input type="number" id="cl-cramps" min="0" max="3" placeholder="0-3"></div>
+      <div class="field"><div class="field-label">Søvn (1-5)</div><input type="number" id="cl-sleep" min="1" max="5" placeholder="1-5"></div>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <div class="field-label">Symptomer / notater</div>
+      <textarea id="cl-notes" rows="2" placeholder="Træthed, oppustethed, madtrang..."></textarea>
+    </div>
+    <button class="btn" onclick="saveCycleLog()">Gem daglig log</button>
+  </div>
+
+  <div class="section-label">Tidligere logs</div>
+  <div id="cycle-entries"></div>
+</div>
+
+<!-- ══════════════ DAGBOG ══════════════ -->
+<div id="page-dagbog" class="page">
+
+  <div class="section-label">Ny dagbogsindtastning</div>
+  <div class="card">
+    <div class="cycle-row">
+      <div class="field"><div class="field-label">Dato</div><input type="date" id="d-date"></div>
+      <div class="field"><div class="field-label">Type</div>
+        <select id="d-type">
+          <option value="general">Generel</option>
+          <option value="training">Træning</option>
+          <option value="knee">Knæ</option>
+          <option value="mt">Muay Thai</option>
+          <option value="mental">Mental</option>
+          <option value="coach">Coach note</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <div class="field-label">Overskrift</div>
+      <input type="text" id="d-title" placeholder="Hvad skete der i dag?">
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="field-label" style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Humør</div>
+      <div class="mood-row" id="mood-selector">
+        <button class="mood-btn" data-mood="1" onclick="selectMood(1)">😔</button>
+        <button class="mood-btn" data-mood="2" onclick="selectMood(2)">😐</button>
+        <button class="mood-btn" data-mood="3" onclick="selectMood(3)">🙂</button>
+        <button class="mood-btn" data-mood="4" onclick="selectMood(4)">😊</button>
+        <button class="mood-btn" data-mood="5" onclick="selectMood(5)">🤩</button>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <div class="field-label">Indhold</div>
+      <textarea id="d-body" rows="5" placeholder="Hvordan gik træningen? Hvordan har knæet reageret? Tanker og følelser..."></textarea>
+    </div>
+    <div class="cycle-row" style="margin-bottom:10px">
+      <div class="field"><div class="field-label">Knæ (1-5)</div><input type="number" id="d-knee" min="1" max="5" placeholder="1-5"></div>
+      <div class="field"><div class="field-label">Energi (1-5)</div><input type="number" id="d-energy" min="1" max="5" placeholder="1-5"></div>
+    </div>
+    <button class="btn" onclick="saveDiary()">Gem i dagbog</button>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <button class="toggle-btn on" onclick="filterDiary('all',this)">Alle</button>
+    <button class="toggle-btn" onclick="filterDiary('training',this)">Træning</button>
+    <button class="toggle-btn" onclick="filterDiary('knee',this)">Knæ</button>
+    <button class="toggle-btn" onclick="filterDiary('mt',this)">MT</button>
+    <button class="toggle-btn" onclick="filterDiary('coach',this)">Coach</button>
+  </div>
+
+  <div id="diary-entries"></div>
+</div>
+
+<!-- ══════════════ KNÆREGLER ══════════════ -->
+<div id="page-knae" class="page">
+  <div class="section-label">Bucket Handle Menisk — regler</div>
+  <div class="menisk-pill">⚠️ Fragment kan låse til enhver tid — uden varsel</div>
+
+  <div class="rule-card rule-stop">
+    <div class="rule-title">🚫 Aldrig — stop øjeblikkeligt</div>
+    <ul class="rule-list">
+      <li>Spring og hop — alle varianter</li>
+      <li>Dybe squats under parallelt</li>
+      <li>Rotation med belastet knæ</li>
+      <li>Tunge unilaterale knælaster</li>
+      <li>Hurdle hops og plyometriske bounds</li>
+      <li>Retningsskift og pivots med fart</li>
+      <li>Fuld kontakt kamp og sparring</li>
+    </ul>
+  </div>
+
+  <div class="rule-card rule-warn">
+    <div class="rule-title">⚠️ Gå forsigtigt frem</div>
+    <ul class="rule-list">
+      <li>Leg press — høj sæde, stop ved 90°</li>
+      <li>Leg curl — undgå fuld fleksion</li>
+      <li>Gange lunges — let vægt kun</li>
+      <li>Løb — flad overflade, under 5 km, Zone 2</li>
+      <li>MT teknik — kun let, ingen fuld sparketeknik</li>
+      <li>Coaching og padwork — kontrolleret</li>
+    </ul>
+  </div>
+
+  <div class="rule-card rule-ok">
+    <div class="rule-title">✅ Sikkert og anbefalet</div>
+    <ul class="rule-list">
+      <li>Alt upper body — bench, row, press, pull</li>
+      <li>Hip thrust og glute bridge</li>
+      <li>Hamstring curl (maskine, kontrolleret)</li>
+      <li>KB Swing — hip dominant, knæsikker</li>
+      <li>Banded Deadlift + B Stance RDL + Deficit RDL</li>
+      <li>Sled Push — lineær, ingen rotation</li>
+      <li>Seated calf raise, lateral band walk</li>
+      <li>Ski erg og airdyne (lav modstand)</li>
+      <li>Zone 2 løb på flad overflade</li>
+    </ul>
+  </div>
+
+  <div class="rule-card rule-stop">
+    <div class="rule-title">🔴 Låsning — stop al træning</div>
+    <ul class="rule-list">
+      <li>Låsning, klik eller stikkende smerter → STOP SESSION</li>
+      <li>Is på knæet — ingen belastning</li>
+      <li>Kontakt Joe og kirurg</li>
+      <li>Dokumentér hvad der skete</li>
+    </ul>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--amber)">ℹ️ Husk</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.65">
+      Bucket handle fragmentet er disloceret og kan luksere frem og låse — uden forudgående smerte. "Jeg har det fint nu" er ikke det samme som "knæet er OK". Fragment akkumulerer bruskskade over tid. Kirurgen anbefaler meniskresektion.
+      <br><br>
+      Det er Idas beslutning. Men træn smart.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ OPERATION ══════════════ -->
+<div id="page-op" class="page">
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px">🏥 Operationsdato</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input type="date" id="op-date" onchange="setOpDate(this.value)" style="flex:1">
+      <button class="btn" onclick="setOpDate('')" style="padding:8px 12px">Ryd</button>
+    </div>
+    <div id="op-count" style="margin-top:10px;font-size:22px;font-weight:700;color:var(--teal)"></div>
+    <div id="op-phase" style="font-size:12px;color:var(--text2);margin-top:4px"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--amber)">⚠️ Til kirurgen (spørg inden)</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.7">
+      • Resektion eller sutur af menisken? (afgør hele genoptræningen)<br>
+      • Må jeg belaste fuldt fra dag 1, eller er der begrænsninger?<br>
+      • Krykker – hvor længe? Evt. knæbeskyttelse?<br>
+      • Hvornår må jeg cykle, svømme, løbe og træne ben igen?<br>
+      • Hvornår kontrol og fysioterapi starter?<br>
+      • Bedøvelse, smertestillende og tromboseforebyggelse
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">✅ Forberedelse – tjekliste</div>
+    <div id="op-checklist"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">💪 Pre-op: Prehab (3×/uge, ved siden af programmet)</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.7">
+      Mål: stærk quad, hofter og balle + fuldt udstrakt knæ, så genoptræningen starter fra et højt niveau.<br><br>
+      <b>A. Knæ & quad (smertefrit)</b><br>
+      • Quad sets (stram låret, knæ helt ret) 3×10 × 5 sek<br>
+      • Terminal knæ-extension med bånd 3×15<br>
+      • Boks-step-ups lav kasse, kontrolleret 3×8/ben<br>
+      • Wall sit kort, kun hvis smertefri 3×20-30 sek<br><br>
+      <b>B. Hofte & balle</b><br>
+      • Hip thrust 3×10 · Glute bridge enben 3×10<br>
+      • Sidelæns bånd-gang 3×12/side · Clamshell 3×15<br><br>
+      <b>C. Core, overkrop & kondi</b><br>
+      • Dead bug, planke, Pallof press 3×10-30 sek<br>
+      • Lat pulldown, rows, bænkpres, bicepscurls – fortsæt som i programmet<br>
+      • Ski erg / airdyne / Zone 2 cykel 20-40 min<br><br>
+      <b>D. Øv krykke-gang</b> og ben-fri øvelser hjemme, så de sidder inden operationen.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px;color:var(--amber)">🛑 Stop-regler indtil operation</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.7">
+      Ingen spring/hop · ingen rotation under belastning · ingen dybe squats eller tunge knæbelastninger · stop ved lås, "catch", hævelse eller skarp smerte.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">🎒 Dagen før og operationsdagen</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.7">
+      • Følg hospitalets faste-regler<br>
+      • Løse bukser, der kan komme over knæet<br>
+      • Krykker, is/kølepose og smertestillende hjemme<br>
+      • En voksen der kan køre og være hos dig første døgn<br>
+      • Soveplads uden trapper om muligt · hav vand og mad inden for rækkevidde
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">🔄 Post-op overblik (vejledende)</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.7">
+      <b>Vigtigt:</b> Kirurgens og fysioterapeutens protokol gælder altid. Tidslinjen herunder er kun en ramme og forudsætter meniskresektion – ved sutur er forløbet markant længere og mere restriktivt.<br><br>
+      <b>Fase 1 · Uge 0-2 – Beroligelse</b><br>
+      Is, løft benet, ankelpumper, quad sets, knæ helt ret, bøjning efter smerte. Gå med støtte efter instruks. Overkrop kan trænes siddende/liggende.<br><br>
+      <b>Fase 2 · Uge 2-6 – Bevægelighed & basisstyrke</b><br>
+      Fuld bevægelighed, cykel uden modstand → let modstand, hip thrust, bånd-øvelser, step-ups lav kasse, sled push let. Overkrop som normalt.<br><br>
+      <b>Fase 3 · Uge 6-12 – Styrke</b><br>
+      RDL, banded deadlift, split squat kontrolleret, leg press moderat, Zone 2 cykel/rask gang, start jog-protokol kun efter grønt lys.<br><br>
+      <b>Fase 4 · Uge 12+ – Eksplosivitet & retur</b><br>
+      Gradvis løb, derefter lette hop → landing → plyometri, retning-skift og rotation. Afslut med test (kraft, balance, hop-symmetri) før Muay Thai igen.<br><br>
+      <b>Pull-up-mål</b> kan fortsætte hele vejen: hæng, skulderblade, bånd, negativer – uden belastning på knæet.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ REDIGER ══════════════ -->
+<div id="page-rediger" class="page">
+  <div class="editor-warn">✏️ Rediger programmet direkte. Ændringer gemmes automatisk i browseren. Brug Eksport for at gemme en backup-fil, eller Importér for at hente en gemt version.</div>
+
+  <div class="editor-toolbar">
+    <button class="btn btn-ghost" onclick="exportProgram()">⬇️ Eksportér</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">⬆️ Importér</button>
+    <input type="file" id="import-file" class="file-input-hidden" accept=".json" onchange="importProgram(event)">
+  </div>
+
+  <div class="editor-toolbar">
+    <button class="btn" onclick="addPhase()">+ Ny fase</button>
+    <button class="btn btn-ghost" onclick="resetProgram()">↺ Nulstil til original</button>
+  </div>
+
+  <div class="section-label">Programstruktur</div>
+  <div id="editor-phases"></div>
+
+  <!-- Session editor modal -->
+  <div id="sess-editor-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;padding:16px;overflow-y:auto">
+    <div style="max-width:480px;margin:20px auto;background:var(--surface);border-radius:var(--r);padding:16px;border:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div style="font-size:15px;font-weight:600">Rediger uge</div>
+        <button class="icon-btn" onclick="closeSessEditor()" style="font-size:22px">×</button>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <div class="field-label">Ugetitel</div>
+        <input type="text" class="edit-input" id="ed-week-title">
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <div class="field-label">Dag 5 label</div>
+        <input type="text" class="edit-input" id="ed-week-d5">
+      </div>
+      <div id="ed-sessions"></div>
+      <button class="small-btn add" style="width:100%;margin-bottom:10px" onclick="addSessionToEditor()">+ Tilføj session</button>
+      <button class="btn" onclick="saveWeekEdit()">Gem uge</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="exm" onclick="if(event.target===this)closeEx()"><div class="box">
+  <div class="exm-h"><div class="exm-t" id="exm-t"></div><button class="exm-x" onclick="closeEx()">×</button></div>
+  <div class="leg"><span><i style="background:#E5202E"></i>Hovedmuskel</span><span><i style="background:#FF9A3D"></i>Hjælpemuskel</span></div>
+  <div class="exm-grid"><div><div id="exm-front"></div><div class="exm-lbl">Forside</div></div><div><div id="exm-back"></div><div class="exm-lbl">Bagside</div></div></div>
+  <div class="exm-row"><div class="fgx"><div id="exm-fig"></div><div class="exm-lbl">Bevægelse</div></div><div class="exm-cue" id="exm-cue"></div></div>
+</div>
+</div>
+<!-- BOTTOM NAV -->
+<div class="nav">
+  <button class="nav-btn on" onclick="showPage('hjem',null,this)">
+    <span class="nav-icon">🏠</span><span class="nav-label">Hjem</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('program',null,this)">
+    <span class="nav-icon">📋</span><span class="nav-label">Program</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('log',null,this)">
+    <span class="nav-icon">📊</span><span class="nav-label">Log</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('cyklus',null,this)">
+    <span class="nav-icon">🌸</span><span class="nav-label">Cyklus</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('dagbog',null,this)">
+    <span class="nav-icon">📓</span><span class="nav-label">Dagbog</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('knae',null,this)">
+    <span class="nav-icon">🦵</span><span class="nav-label">Knæ</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('op',null,this)">
+    <span class="nav-icon">🏥</span><span class="nav-label">Op</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('rediger',null,this)">
+    <span class="nav-icon">✏️</span><span class="nav-label">Rediger</span>
+  </button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+const DEFAULT_PROGRAM = [
+ {
+  "phase": "Fase 1 — Knæsikker styrkeopbygning",
+  "wks": "Uge 1–4",
+  "pip": "#1565C0",
+  "focus": "Tung posterior chain, avanceret upper body og pull-up progression. Ben to gange om ugen. Ingen spring, rotation eller dyb knæbøjning.",
+  "weeks": [
+   {
+    "w": 1,
+    "title": "Ny start — kvalitet og tempo",
+    "d5": "Ben B",
+    "sess": [
+     {
+      "t": "legs",
+      "l": "Dag 1 — Ben A (hofte & baglår)",
+      "ex": [
+       [
+        "Barbell Hip Thrust (pause)",
+        "5×5 pause 2s"
+       ],
+       [
+        "Hex Bar RDL",
+        "4×6"
+       ],
+       [
+        "Nordic Curl (assisteret)",
+        "3×4 (assisteret)"
+       ],
+       [
+        "Single-Leg Hip Thrust",
+        "3×8/side"
+       ],
+       [
+        "Copenhagen Plank",
+        "3×40s"
+       ],
+       [
+        "Tibialis Raise",
+        "3×15"
+       ]
+      ],
+      "n": "Tung posterior chain. Ingen dyb knæbøjning."
+     },
+     {
+      "t": "upper",
+      "l": "Dag 2 — Upper A (push + pull)",
+      "ex": [
+       [
+        "Pause Bench Press",
+        "5×5"
+       ],
+       [
+        "Banded Pull-Up (tyk)",
+        "4×5"
+       ],
+       [
+        "Eccentric Pull-Up",
+        "3×3 (5s ned)"
+       ],
+       [
+        "Single-Arm Lat Pulldown",
+        "4×8/arm"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Landmine Press",
+        "3×8/arm"
+       ],
+       [
+        "Incline DB Curl",
+        "3×10"
+       ]
+      ],
+      "n": "Pull-up progression i gang."
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Kondition (avanceret)",
+      "ex": [
+       [
+        "Ski Erg Sprint",
+        "8×40s / 40s pause"
+       ],
+       [
+        "Airdyne Sprint",
+        "6×15s all-out / 45s"
+       ],
+       [
+        "Sled Push (tung)",
+        "5×20m"
+       ],
+       [
+        "Farmer Carry (tung)",
+        "4×30m"
+       ],
+       [
+        "Zone 2 Airdyne",
+        "12 min"
+       ]
+      ],
+      "n": "Avanceret intervaltræning. Ingen hop eller rotation. RPE 8–9 på sprints, fuld kontrol på slæden."
+     },
+     {
+      "t": "power",
+      "l": "Dag 4 — Power",
+      "ex": [
+       [
+        "Hex Bar Deadlift (speed)",
+        "5×3 (speed)"
+       ],
+       [
+        "KB Swing (tung)",
+        "5×8"
+       ],
+       [
+        "Sled Sprint",
+        "6×15m"
+       ],
+       [
+        "Med Ball Slam",
+        "4×6"
+       ],
+       [
+        "B Stance RDL",
+        "3×6/side"
+       ]
+      ],
+      "n": "Hastighed og kraft uden hop eller rotation."
+     },
+     {
+      "t": "legs",
+      "l": "Dag 5 — Ben B (hofte & stabilitet)",
+      "ex": [
+       [
+        "Deficit RDL",
+        "4×6"
+       ],
+       [
+        "Banded Deadlift",
+        "4×5"
+       ],
+       [
+        "Cable Pull-Through",
+        "3×10"
+       ],
+       [
+        "Reverse Hyper",
+        "3×12"
+       ],
+       [
+        "Standing Calf Raise",
+        "4×12"
+       ],
+       [
+        "Side Plank Abduction",
+        "3×10/side"
+       ]
+      ],
+      "n": "Anden bendag. Hofte + ballestabilitet."
+     },
+     {
+      "t": "run",
+      "l": "1–2× Zone 2 løb",
+      "n": "Flad overflade. Op til 5 km. Log knæreaktion."
+     }
+    ]
+   },
+   {
+    "w": 2,
+    "title": "Add load",
+    "d5": "Ben B",
+    "sess": [
+     {
+      "t": "legs",
+      "l": "Dag 1 — Ben A (hofte & baglår)",
+      "ex": [
+       [
+        "Barbell Hip Thrust (pause)",
+        "5×5 +2,5 kg"
+       ],
+       [
+        "Hex Bar RDL",
+        "4×5"
+       ],
+       [
+        "Nordic Curl (assisteret)",
+        "3×5 (assisteret)"
+       ],
+       [
+        "Single-Leg Hip Thrust",
+        "3×8/side"
+       ],
+       [
+        "Copenhagen Plank",
+        "3×40s"
+       ],
+       [
+        "Tibialis Raise",
+        "3×15"
+       ]
+      ],
+      "n": "Tung posterior chain. Ingen dyb knæbøjning."
+     },
+     {
+      "t": "upper",
+      "l": "Dag 2 — Upper A (push + pull)",
+      "ex": [
+       [
+        "Pause Bench Press",
+        "5×5 +2,5 kg"
+       ],
+       [
+        "Banded Pull-Up (tyk)",
+        "4×6"
+       ],
+       [
+        "Eccentric Pull-Up",
+        "3×4 (5s ned)"
+       ],
+       [
+        "Single-Arm Lat Pulldown",
+        "4×8/arm"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Landmine Press",
+        "3×8/arm"
+       ],
+       [
+        "Incline DB Curl",
+        "3×10"
+       ]
+      ],
+      "n": "Pull-up progression i gang."
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Kondition (avanceret)",
+      "ex": [
+       [
+        "Ski Erg Sprint",
+        "10×40s / 40s"
+       ],
+       [
+        "Airdyne Sprint",
+        "8×15s / 45s"
+       ],
+       [
+        "Sled Push (tung)",
+        "6×20m"
+       ],
+       [
+        "Sled Drag (baglæns)",
+        "4×20m"
+       ],
+       [
+        "Farmer Carry (tung)",
+        "4×30m"
+       ]
+      ],
+      "n": "Avanceret intervaltræning. Ingen hop eller rotation. RPE 8–9 på sprints, fuld kontrol på slæden."
+     },
+     {
+      "t": "power",
+      "l": "Dag 4 — Power",
+      "ex": [
+       [
+        "Hex Bar Deadlift (speed)",
+        "5×3 +band"
+       ],
+       [
+        "KB Swing (tung)",
+        "5×8"
+       ],
+       [
+        "Sled Sprint",
+        "6×15m"
+       ],
+       [
+        "Med Ball Slam",
+        "4×6"
+       ],
+       [
+        "B Stance RDL",
+        "3×6/side"
+       ]
+      ],
+      "n": "Hastighed og kraft uden hop eller rotation."
+     },
+     {
+      "t": "legs",
+      "l": "Dag 5 — Ben B (hofte & stabilitet)",
+      "ex": [
+       [
+        "Deficit RDL",
+        "4×6"
+       ],
+       [
+        "Banded Deadlift",
+        "4×5"
+       ],
+       [
+        "Cable Pull-Through",
+        "3×10"
+       ],
+       [
+        "Reverse Hyper",
+        "3×12"
+       ],
+       [
+        "Standing Calf Raise",
+        "4×12"
+       ],
+       [
+        "Side Plank Abduction",
+        "3×10/side"
+       ]
+      ],
+      "n": "Anden bendag. Hofte + ballestabilitet."
+     },
+     {
+      "t": "run",
+      "l": "1–2× Zone 2 løb",
+      "n": "Flad overflade. Op til 5 km. Log knæreaktion."
+     }
+    ]
+   },
+   {
+    "w": 3,
+    "title": "Styrkeuge — peak volumen",
+    "d5": "Ben B",
+    "sess": [
+     {
+      "t": "legs",
+      "l": "Dag 1 — Ben A (hofte & baglår)",
+      "ex": [
+       [
+        "Barbell Hip Thrust (pause)",
+        "5×4 — PR"
+       ],
+       [
+        "Hex Bar RDL",
+        "4×5 +5 kg"
+       ],
+       [
+        "Nordic Curl (assisteret)",
+        "3×5"
+       ],
+       [
+        "Single-Leg Hip Thrust",
+        "3×8/side"
+       ],
+       [
+        "Copenhagen Plank",
+        "3×40s"
+       ],
+       [
+        "Tibialis Raise",
+        "3×15"
+       ]
+      ],
+      "n": "Tung posterior chain. Ingen dyb knæbøjning."
+     },
+     {
+      "t": "upper",
+      "l": "Dag 2 — Upper A (push + pull)",
+      "ex": [
+       [
+        "Pause Bench Press",
+        "5×4 — PR"
+       ],
+       [
+        "Banded Pull-Up (tyk)",
+        "5×6"
+       ],
+       [
+        "Eccentric Pull-Up",
+        "3×4 (6s ned)"
+       ],
+       [
+        "Single-Arm Lat Pulldown",
+        "4×8/arm"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Landmine Press",
+        "3×8/arm"
+       ],
+       [
+        "Incline DB Curl",
+        "3×10"
+       ]
+      ],
+      "n": "Pull-up progression i gang."
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Kondition (avanceret)",
+      "ex": [
+       [
+        "Ski Erg Sprint",
+        "8×60s / 60s"
+       ],
+       [
+        "Airdyne Sprint",
+        "8×20s / 40s"
+       ],
+       [
+        "Sled Push (tung)",
+        "6×20m +10 kg"
+       ],
+       [
+        "Sled Drag (baglæns)",
+        "5×20m"
+       ],
+       [
+        "Suitcase Carry",
+        "4×30m/side"
+       ]
+      ],
+      "n": "Avanceret intervaltræning. Ingen hop eller rotation. RPE 8–9 på sprints, fuld kontrol på slæden."
+     },
+     {
+      "t": "power",
+      "l": "Dag 4 — Power",
+      "ex": [
+       [
+        "Hex Bar Deadlift (speed)",
+        "6×3"
+       ],
+       [
+        "KB Swing (tung)",
+        "5×8"
+       ],
+       [
+        "Sled Sprint",
+        "6×15m"
+       ],
+       [
+        "Med Ball Slam",
+        "4×6"
+       ],
+       [
+        "B Stance RDL",
+        "3×6/side"
+       ]
+      ],
+      "n": "Hastighed og kraft uden hop eller rotation."
+     },
+     {
+      "t": "legs",
+      "l": "Dag 5 — Ben B (hofte & stabilitet)",
+      "ex": [
+       [
+        "Deficit RDL",
+        "4×6"
+       ],
+       [
+        "Banded Deadlift",
+        "4×5"
+       ],
+       [
+        "Cable Pull-Through",
+        "3×10"
+       ],
+       [
+        "Reverse Hyper",
+        "3×12"
+       ],
+       [
+        "Standing Calf Raise",
+        "4×12"
+       ],
+       [
+        "Side Plank Abduction",
+        "3×10/side"
+       ]
+      ],
+      "n": "Anden bendag. Hofte + ballestabilitet."
+     },
+     {
+      "t": "run",
+      "l": "1–2× Zone 2 løb",
+      "n": "Flad overflade. Op til 5 km. Log knæreaktion."
+     }
+    ]
+   },
+   {
+    "w": 4,
+    "title": "Peak uge — rekorder",
+    "d5": "Ben B",
+    "sess": [
+     {
+      "t": "legs",
+      "l": "Dag 1 — Ben A (hofte & baglår)",
+      "ex": [
+       [
+        "Barbell Hip Thrust (pause)",
+        "5×3 — højeste load"
+       ],
+       [
+        "Hex Bar RDL",
+        "4×4 — tung"
+       ],
+       [
+        "Nordic Curl (assisteret)",
+        "3×6 — kontrolleret"
+       ],
+       [
+        "Single-Leg Hip Thrust",
+        "3×8/side"
+       ],
+       [
+        "Copenhagen Plank",
+        "3×40s"
+       ],
+       [
+        "Tibialis Raise",
+        "3×15"
+       ]
+      ],
+      "n": "Tung posterior chain. Ingen dyb knæbøjning."
+     },
+     {
+      "t": "upper",
+      "l": "Dag 2 — Upper A (push + pull)",
+      "ex": [
+       [
+        "Pause Bench Press",
+        "5×4 — PR"
+       ],
+       [
+        "Banded Pull-Up (tyk)",
+        "5×6 — pause top"
+       ],
+       [
+        "Eccentric Pull-Up",
+        "3×5 (6s ned)"
+       ],
+       [
+        "Single-Arm Lat Pulldown",
+        "4×8/arm"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Landmine Press",
+        "3×8/arm"
+       ],
+       [
+        "Incline DB Curl",
+        "3×10"
+       ]
+      ],
+      "n": "Pull-up progression i gang."
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Kondition (avanceret)",
+      "ex": [
+       [
+        "Ski Erg Sprint",
+        "6×90s / 60s"
+       ],
+       [
+        "Airdyne Sprint",
+        "10×20s / 40s"
+       ],
+       [
+        "Sled Push (tung)",
+        "8×20m — tungeste"
+       ],
+       [
+        "Sled Drag (baglæns)",
+        "5×20m"
+       ],
+       [
+        "Suitcase Carry",
+        "4×40m/side"
+       ]
+      ],
+      "n": "Avanceret intervaltræning. Ingen hop eller rotation. RPE 8–9 på sprints, fuld kontrol på slæden."
+     },
+     {
+      "t": "power",
+      "l": "Dag 4 — Power",
+      "ex": [
+       [
+        "Hex Bar Deadlift (speed)",
+        "6×3 — max speed"
+       ],
+       [
+        "KB Swing (tung)",
+        "5×8"
+       ],
+       [
+        "Sled Sprint",
+        "6×15m"
+       ],
+       [
+        "Med Ball Slam",
+        "4×6"
+       ],
+       [
+        "B Stance RDL",
+        "3×6/side"
+       ]
+      ],
+      "n": "Hastighed og kraft uden hop eller rotation."
+     },
+     {
+      "t": "legs",
+      "l": "Dag 5 — Ben B (hofte & stabilitet)",
+      "ex": [
+       [
+        "Deficit RDL",
+        "4×6"
+       ],
+       [
+        "Banded Deadlift",
+        "4×5"
+       ],
+       [
+        "Cable Pull-Through",
+        "3×10"
+       ],
+       [
+        "Reverse Hyper",
+        "3×12"
+       ],
+       [
+        "Standing Calf Raise",
+        "4×12"
+       ],
+       [
+        "Side Plank Abduction",
+        "3×10/side"
+       ]
+      ],
+      "n": "Anden bendag. Hofte + ballestabilitet."
+     },
+     {
+      "t": "run",
+      "l": "1–2× Zone 2 løb",
+      "n": "Flad overflade. Op til 5 km. Log knæreaktion."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "phase": "Pre-op — sidste uger før operation",
+  "wks": "Uge 5–6",
+  "pip": "#B45309",
+  "focus": "Knæskånsom styrke og prehab. Operation tirsdag i uge 6 – sidste træning mandag.",
+  "weeks": [
+   {
+    "w": 5,
+    "title": "Pre-op — stærk og skånsom",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "legs",
+      "l": "Dag 1 — Ben (knæskånsom)",
+      "n": "Hofte-fokus, moderat vægt. Ingen spring, rotation eller dyb knæbøjning. Stop ved lås eller hævelse.",
+      "ex": [
+       [
+        "Barbell Hip Thrust",
+        "4×8"
+       ],
+       [
+        "RDL (let–moderat)",
+        "3×8"
+       ],
+       [
+        "Cable Pull-Through",
+        "3×12"
+       ],
+       [
+        "Glute Bridge",
+        "3×12"
+       ],
+       [
+        "Lateral Band Walk",
+        "3×15/side"
+       ],
+       [
+        "Quad Sets (stram låret)",
+        "3×10 × 5 sek"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "Dag 2 — Upper A",
+      "n": "Fuld styrke på overkroppen.",
+      "ex": [
+       [
+        "Pause Bench Press",
+        "4×5"
+       ],
+       [
+        "Banded Pull-Up (medium)",
+        "4×6"
+       ],
+       [
+        "Eccentric Pull-Up",
+        "3×4 (6s ned)"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Landmine Press",
+        "3×8/arm"
+       ],
+       [
+        "Incline DB Curl",
+        "3×10"
+       ]
+      ]
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Kondition (knæskånsom)",
+      "n": "Ingen slæde og ingen hop. RPE 7–8.",
+      "ex": [
+       [
+        "Ski Erg Sprint",
+        "8×40s / 40s"
+       ],
+       [
+        "Airdyne Sprint",
+        "6×20s / 40s"
+       ],
+       [
+        "Farmer Carry",
+        "3×30m"
+       ],
+       [
+        "Zone 2 Airdyne",
+        "12 min"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "Dag 4 — Upper B + prehab",
+      "n": "Overkrop + knæ-prehab før operationen.",
+      "ex": [
+       [
+        "Incline DB Press",
+        "4×8"
+       ],
+       [
+        "Lat Pulldown",
+        "4×10"
+       ],
+       [
+        "Seal Row",
+        "3×10"
+       ],
+       [
+        "Cable Lateral Raise",
+        "3×12"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Dead Hang",
+        "3×40s"
+       ],
+       [
+        "Terminal Knæ-Extension (bånd)",
+        "3×15"
+       ],
+       [
+        "Dead Bug",
+        "3×10"
+       ]
+      ]
+     },
+     {
+      "t": "run",
+      "l": "1× Zone 2 (gang eller airdyne)",
+      "n": "Rolig 30–40 min. Intet løb ugen før operation."
+     }
+    ]
+   },
+   {
+    "w": 6,
+    "title": "Operationsuge",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "upper",
+      "l": "Mandag — Sidste træning før operation",
+      "n": "Let og kontrolleret. Gå hjem med et godt knæ – ingen tunge benøvelser.",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "3×10"
+       ],
+       [
+        "Chest-Supported Row",
+        "3×10"
+       ],
+       [
+        "DB Bench Press",
+        "3×10"
+       ],
+       [
+        "Bicep Curl",
+        "2×12"
+       ],
+       [
+        "Glute Bridge",
+        "2×12"
+       ],
+       [
+        "Quad Sets (stram låret)",
+        "3×10 × 5 sek"
+       ],
+       [
+        "Terminal Knæ-Extension (bånd)",
+        "2×15"
+       ]
+      ]
+     },
+     {
+      "t": "rest",
+      "l": "Tirsdag — 🏥 OPERATION",
+      "n": "Følg hospitalets instruks om faste og medicin. Ingen træning."
+     },
+     {
+      "t": "rest",
+      "l": "Onsdag–søndag — Hvile + knæøvelser",
+      "n": "Kun øvelser efter hospitalets/fysioterapeutens instruks. Krykker efter anvisning.",
+      "ex": [
+       [
+        "Ankelpumper",
+        "3×20 — flere gange dagligt"
+       ],
+       [
+        "Quad Sets (stram låret)",
+        "3×10 × 5 sek"
+       ],
+       [
+        "Heel Slides",
+        "3×10 — kun til smertegrænse"
+       ],
+       [
+        "Straight Leg Raise",
+        "3×10 — når fysio siger OK"
+       ],
+       [
+        "Is + løft benet",
+        "15–20 min, 3–4× dagligt"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "phase": "Post-op — ro og genopbygning",
+  "wks": "Uge 7–12",
+  "pip": "#0D7377",
+  "focus": "Kirurgens og fysioterapeutens plan går altid forud. Overkrop holdes ved lige, benene genoptrænes kun med fysio-øvelser.",
+  "weeks": [
+   {
+    "w": 7,
+    "title": "Post-op uge 1 — ro på",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "rest",
+      "l": "Dagligt — Knæ-genoptræning",
+      "n": "Det vigtigste denne uge. Følg fysioterapeutens plan, hvis den afviger.",
+      "ex": [
+       [
+        "Ankelpumper",
+        "3×20 — flere gange dagligt"
+       ],
+       [
+        "Quad Sets (stram låret)",
+        "3×10 × 5 sek"
+       ],
+       [
+        "Heel Slides",
+        "3×10 — kun til smertegrænse"
+       ],
+       [
+        "Straight Leg Raise",
+        "3×10 — når fysio siger OK"
+       ],
+       [
+        "Is + løft benet",
+        "15–20 min, 3–4× dagligt"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "1–2× — Let overkrop (siddende)",
+      "n": "Kun hvis du har det godt og kan komme sikkert til og fra. Ingen stående vægte, ingen pull-ups.",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "3×12 — let"
+       ],
+       [
+        "Seated Cable Row",
+        "3×12 — let"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×10 — let"
+       ],
+       [
+        "Bicep Curl (siddende)",
+        "2×12"
+       ],
+       [
+        "Dead Bug",
+        "2×10"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "w": 8,
+    "title": "Post-op uge 2 — chill",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "rest",
+      "l": "Dagligt — Knæ-genoptræning",
+      "n": "Fysioterapeutens øvelser. Arbejd mod fuldt strakt knæ.",
+      "ex": [
+       [
+        "Ankelpumper",
+        "3×20 — flere gange dagligt"
+       ],
+       [
+        "Quad Sets (stram låret)",
+        "3×10 × 5 sek"
+       ],
+       [
+        "Heel Slides",
+        "3×10 — kun til smertegrænse"
+       ],
+       [
+        "Straight Leg Raise",
+        "3×10 — når fysio siger OK"
+       ],
+       [
+        "Is + løft benet",
+        "15–20 min, 3–4× dagligt"
+       ],
+       [
+        "Motionscykel uden modstand",
+        "10 min — når fysio siger OK"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "2× — Overkrop (siddende)",
+      "n": "Moderat vægt. Stadig ingen pull-ups eller hængende øvelser.",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "4×10"
+       ],
+       [
+        "Seated Cable Row",
+        "4×10"
+       ],
+       [
+        "DB Bench Press",
+        "3×10"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×10"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Bicep Curl (siddende)",
+        "3×12"
+       ],
+       [
+        "Dead Bug",
+        "3×10"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "w": 9,
+    "title": "Post-op uge 3 — genopbygning",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "upper",
+      "l": "Dag 1 — Overkrop",
+      "n": "Moderat. Pull-ups venter.",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "4×8"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Pause Bench Press",
+        "3×6"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×8"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Hammer Curl",
+        "3×10"
+       ]
+      ]
+     },
+     {
+      "t": "legs",
+      "l": "Dag 2 — Knæ-genoptræning",
+      "n": "Kun fysioterapeutens godkendte øvelser.",
+      "ex": [
+       [
+        "Glute Bridge",
+        "3×12"
+       ],
+       [
+        "Straight Leg Raise",
+        "3×12"
+       ],
+       [
+        "Lateral Band Walk",
+        "3×12/side"
+       ],
+       [
+        "Mini-squat (0–45°)",
+        "3×10 — kun med fysio OK"
+       ],
+       [
+        "Standing Calf Raise",
+        "3×12"
+       ]
+      ]
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Let kondition",
+      "n": "Cykel med let modstand.",
+      "ex": [
+       [
+        "Zone 2 Airdyne",
+        "15–20 min — let"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "Dag 4 — Overkrop B",
+      "n": "",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "4×10"
+       ],
+       [
+        "Seated Cable Row",
+        "4×10"
+       ],
+       [
+        "DB Bench Press",
+        "3×10"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×10"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Bicep Curl (siddende)",
+        "3×12"
+       ],
+       [
+        "Dead Bug",
+        "3×10"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "w": 10,
+    "title": "Post-op uge 4 — genopbygning",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "upper",
+      "l": "Dag 1 — Overkrop",
+      "n": "Moderat. Pull-ups venter.",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "4×8"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Pause Bench Press",
+        "3×6"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×8"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Hammer Curl",
+        "3×10"
+       ]
+      ]
+     },
+     {
+      "t": "legs",
+      "l": "Dag 2 — Knæ-genoptræning",
+      "n": "Kun fysioterapeutens godkendte øvelser.",
+      "ex": [
+       [
+        "Glute Bridge",
+        "3×12"
+       ],
+       [
+        "Straight Leg Raise",
+        "3×12"
+       ],
+       [
+        "Lateral Band Walk",
+        "3×12/side"
+       ],
+       [
+        "Mini-squat (0–45°)",
+        "3×10 — kun med fysio OK"
+       ],
+       [
+        "Standing Calf Raise",
+        "3×12"
+       ]
+      ]
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Let kondition",
+      "n": "Cykel med let modstand.",
+      "ex": [
+       [
+        "Zone 2 Airdyne",
+        "15–20 min — let"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "Dag 4 — Overkrop B",
+      "n": "",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "4×10"
+       ],
+       [
+        "Seated Cable Row",
+        "4×10"
+       ],
+       [
+        "DB Bench Press",
+        "3×10"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×10"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Bicep Curl (siddende)",
+        "3×12"
+       ],
+       [
+        "Dead Bug",
+        "3×10"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "w": 11,
+    "title": "Post-op uge 5 — pull-ups tilbage",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "upper",
+      "l": "Dag 1 — Upper A + pull-up",
+      "n": "Kun hvis fysio har godkendt hængende øvelser. Gå altid ned via kasse.",
+      "ex": [
+       [
+        "Banded Pull-Up (medium)",
+        "4×5 — træd ned på kasse, ingen hop"
+       ],
+       [
+        "Lat Pulldown",
+        "3×8"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Pause Bench Press",
+        "4×5"
+       ],
+       [
+        "Strict OHP",
+        "3×6"
+       ],
+       [
+        "Incline DB Curl",
+        "3×10"
+       ]
+      ]
+     },
+     {
+      "t": "legs",
+      "l": "Dag 2 — Knæ-genoptræning",
+      "n": "Fysioterapeutens progression.",
+      "ex": [
+       [
+        "Glute Bridge",
+        "3×12"
+       ],
+       [
+        "Straight Leg Raise",
+        "3×12"
+       ],
+       [
+        "Lateral Band Walk",
+        "3×12/side"
+       ],
+       [
+        "Mini-squat (0–45°)",
+        "3×10 — kun med fysio OK"
+       ],
+       [
+        "Standing Calf Raise",
+        "3×12"
+       ]
+      ]
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Kondition",
+      "n": "",
+      "ex": [
+       [
+        "Zone 2 Airdyne",
+        "20–25 min"
+       ],
+       [
+        "Ski Erg",
+        "6×30s — let, kun med fysio OK"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "Dag 4 — Upper B",
+      "n": "",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "4×10"
+       ],
+       [
+        "Seated Cable Row",
+        "4×10"
+       ],
+       [
+        "DB Bench Press",
+        "3×10"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×10"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Bicep Curl (siddende)",
+        "3×12"
+       ],
+       [
+        "Dead Bug",
+        "3×10"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "w": 12,
+    "title": "Post-op uge 6 — status",
+    "d5": "—",
+    "sess": [
+     {
+      "t": "upper",
+      "l": "Dag 1 — Upper A + pull-up",
+      "n": "Pull-up test flyttes til efter genoptræningen. Træn negativer fra kasse.",
+      "ex": [
+       [
+        "Eccentric Pull-Up",
+        "3×3 (6s ned) — fra kasse"
+       ],
+       [
+        "Banded Pull-Up (tyndt)",
+        "3×5"
+       ],
+       [
+        "Lat Pulldown",
+        "3×8"
+       ],
+       [
+        "Chest-Supported Row",
+        "4×8"
+       ],
+       [
+        "Pause Bench Press",
+        "4×5"
+       ],
+       [
+        "Strict OHP",
+        "3×6"
+       ],
+       [
+        "Incline DB Curl",
+        "3×10"
+       ]
+      ]
+     },
+     {
+      "t": "legs",
+      "l": "Dag 2 — Knæ-genoptræning",
+      "n": "Status med fysioterapeut: hvornår må tung bentræning starte?",
+      "ex": [
+       [
+        "Glute Bridge",
+        "3×12"
+       ],
+       [
+        "Straight Leg Raise",
+        "3×12"
+       ],
+       [
+        "Lateral Band Walk",
+        "3×12/side"
+       ],
+       [
+        "Mini-squat (0–45°)",
+        "3×10 — kun med fysio OK"
+       ],
+       [
+        "Standing Calf Raise",
+        "3×12"
+       ]
+      ]
+     },
+     {
+      "t": "cond",
+      "l": "Dag 3 — Kondition",
+      "n": "",
+      "ex": [
+       [
+        "Zone 2 Airdyne",
+        "25 min"
+       ]
+      ]
+     },
+     {
+      "t": "upper",
+      "l": "Dag 4 — Upper B",
+      "n": "",
+      "ex": [
+       [
+        "Lat Pulldown",
+        "4×10"
+       ],
+       [
+        "Seated Cable Row",
+        "4×10"
+       ],
+       [
+        "DB Bench Press",
+        "3×10"
+       ],
+       [
+        "Seated DB Shoulder Press",
+        "3×10"
+       ],
+       [
+        "Face Pull",
+        "3×15"
+       ],
+       [
+        "Bicep Curl (siddende)",
+        "3×12"
+       ],
+       [
+        "Dead Bug",
+        "3×10"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+];
+
+let PROGRAM = load('program', null) || JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+
+const TYPE_CLASS={legs:'s-legs',upper:'s-upper',cond:'s-cond',power:'s-power',mt:'s-mt',run:'s-run',deload:'s-deload',rest:'s-rest'};
+const TYPE_COLORS={legs:'#1565C0',upper:'#6A1B9A',cond:'#2E7D32',power:'#B71C1C',mt:'#1B5E20',run:'#0D47A1',deload:'#B45309'};
+const MOODS=['😔','😐','🙂','😊','🤩'];
+
+// STORAGE
+// ═══════════════════════════════════════════════════════════
+// STORAGE — Firestore (shared, live sync) with localStorage cache
+// ═══════════════════════════════════════════════════════════
+// Local cache means the UI paints instantly from last-known data,
+// then Firestore's onSnapshot listener below updates it live and
+// pushes the same update to whichever other device has the app open.
+function load(k,d=[]){try{return JSON.parse(localStorage.getItem('ida_'+k)||JSON.stringify(d))}catch{return d}}
+function save(k,v){try{localStorage.setItem('ida_'+k,JSON.stringify(v))}catch{}}
+
+let fbReady = false;
+let fb = null;
+const DOC_ID = 'shared'; // single shared document — Joe and Ida both read/write this one doc
+
+async function fbSaveField(field, value){
+  save(field, value); // instant local cache
+  if(!fbReady) return; // Firestore will catch up once connected; local save above still worked
+  try{
+    await fb.setDoc(fb.doc(fb.db,'ida_data',DOC_ID), {[field]: value}, {merge:true});
+  }catch(e){
+    console.warn('Firestore save failed, kept locally:', e);
+  }
+}
+
+function initFirebaseSync(){
+  try{
+    if(!window.__fb) return;
+    fb = window.__fb;
+    fbReady = true;
+    const ref = fb.doc(fb.db,'ida_data',DOC_ID);
+    fb.onSnapshot(ref, (snap) => {
+      try{
+        if(!snap.exists()) return;
+        const data = snap.data();
+        let changed = false;
+        ['diary','cycleLog','cycleSetup','sessionLogs','program','opData'].forEach(field=>{
+          if(data[field] !== undefined){
+            const incoming = JSON.stringify(data[field]);
+            const current = localStorage.getItem('ida_'+field);
+            if(incoming !== current){
+              localStorage.setItem('ida_'+field, incoming);
+              changed = true;
+              if(field==='diary') diary = data[field];
+              if(field==='cycleLog') cycleLog = data[field];
+              if(field==='cycleSetup') cycleSetup = data[field];
+              if(field==='sessionLogs') sessionLogs = data[field];
+              if(field==='program') PROGRAM = data[field];
+              if(field==='opData') opData = data[field];
+            }
+          }
+        });
+        if(changed){
+          // re-render whichever page is currently visible so both devices see updates live
+          const activePage = document.querySelector('.page.on');
+          if(activePage){
+            const id = activePage.id.replace('page-','');
+            if(id==='hjem') renderHjem();
+            if(id==='dagbog') renderDiary();
+            if(id==='cyklus') renderCycle();
+            if(id==='log') renderLog();
+            if(id==='program') renderProgram();
+            if(id==='op') renderOp();
+            if(id==='rediger') renderEditor();
+          }
+        }
+      }catch(innerErr){
+        console.warn('Firestore snapshot handling failed (app keeps working locally):', innerErr);
+      }
+    }, (err)=>{
+      console.warn('Firestore listener error (staying on local data):', err);
+    });
+  }catch(e){
+    console.warn('Firebase sync init failed — app continues on localStorage only:', e);
+    fbReady = false;
+  }
+}
+
+window.addEventListener('firebase-ready', initFirebaseSync);
+// Handles both orderings: if the module script already ran (flag set) before this
+// classic script executed, init immediately; otherwise the event listener above catches it.
+if(window.__fb || window.__fbReadyFlag) initFirebaseSync();
+
+let diary=load('diary',[]);
+let cycleLog=load('cycleLog',[]);
+let cycleSetup=load('cycleSetup',{start:'',len:28});
+let selectedMood=0;
+let activeWeek=1;
+let diaryFilter='all';
+
+// NAVIGATION
+function showPage(id,tabEl,navEl){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('page-'+id).classList.add('on');
+  if(tabEl)tabEl.classList.add('on');
+  if(navEl)navEl.classList.add('on');
+  // sync tab + nav
+  const tabs=document.querySelectorAll('.tab');
+  const navs=document.querySelectorAll('.nav-btn');
+  const pages=['hjem','program','log','cyklus','dagbog','knae','op','rediger'];
+  const idx=pages.indexOf(id);
+  if(idx>=0){tabs[idx]?.classList.add('on');navs[idx]?.classList.add('on');}
+  if(id==='hjem')renderHjem();
+  if(id==='dagbog')renderDiary();
+  if(id==='cyklus')renderCycle();
+  if(id==='program')renderProgram();
+  if(id==='log')renderLog();
+  if(id==='op')renderOp();
+  if(id==='rediger')renderEditor();
+}
+
+// READINESS
+function checkReadiness(){
+  const s=+document.getElementById('r-sovn').value||0;
+  const e=+document.getElementById('r-energi').value||0;
+  const k=+document.getElementById('r-knae').value||0;
+  const total=s+e+k;
+  const res=document.getElementById('readiness-result');
+  if(!s&&!e&&!k){return;}
+  res.style.display='block';
+  if(k<=2){res.style.background='rgba(248,113,113,.15)';res.style.color='#F87171';res.textContent=`Knæ ${k}/5 — Kun upper body i dag`;}
+  else if(total>=14){res.style.background='rgba(255,90,31,.12)';res.style.color='var(--teal)';res.textContent=`${total}/15 — Optimal. Pres på 💪`;}
+  else if(total>=11){res.style.background='rgba(74,222,128,.1)';res.style.color='var(--green)';res.textContent=`${total}/15 — God readiness. Normal session.`;}
+  else if(total>=8){res.style.background='rgba(251,191,36,.1)';res.style.color='var(--amber)';res.textContent=`${total}/15 — Normal. Hold dig til planen.`;}
+  else{res.style.background='rgba(248,113,113,.1)';res.style.color='var(--red)';res.textContent=`${total}/15 — Reducer volumen 20–30% i dag.`;}
+}
+
+// HJEM
+function renderHjem(){
+  const allWeeks=PROGRAM.flatMap(p=>p.weeks);
+  const wk=allWeeks.find(w=>w.w===activeWeek)||allWeeks[0];
+  const p=PROGRAM.find(ph=>ph.weeks.some(w=>w.w===activeWeek));
+  document.getElementById('week-label').textContent=`Uge ${wk.w}`;
+  document.getElementById('week-phase').textContent=p?.phase?.split('—')[1]?.trim()||p?.phase||'';
+  document.getElementById('week-focus').textContent=wk.title;
+
+  // mini week grid
+  const grid=document.getElementById('week-mini');
+  const days=['M','T','O','T','F','L','S'];
+  const typeMap=[null,'legs','upper','cond','power',null,null];
+  grid.innerHTML=days.map((d,i)=>{
+    const t=typeMap[i];
+    const cls=t?t:'rest';
+    const today=new Date().getDay();
+    const isToday=(i===((today+6)%7));
+    return `<div class="wday ${cls}${isToday?' today':''}" title="${d}">${d}</div>`;
+  }).join('');
+
+  // progress ring
+  const done=0;const total=5;
+  const circ=213.6;const off=circ*(1-done/total);
+  document.getElementById('prog-ring').style.strokeDashoffset=off;
+  document.getElementById('prog-num').textContent=done;
+
+  // diary preview
+  const prev=document.getElementById('hjem-diary-preview');
+  const recent=diary.slice().reverse().slice(0,2);
+  if(!recent.length){prev.innerHTML='<div class="empty"><div class="empty-icon">📓</div>Ingen dagbogsnotater endnu.</div>';return;}
+  prev.innerHTML=recent.map(e=>entryHTML(e,true)).join('');
+}
+
+// PROGRAM
+function buildWeekSelector(){
+  const sel=document.getElementById('week-selector');
+  const allWeeks=PROGRAM.flatMap(p=>p.weeks);
+  sel.innerHTML=allWeeks.map(w=>`<button class="toggle-btn${w.w===activeWeek?' on':''}" onclick="setActiveWeek(${w.w},this)">U${w.w}</button>`).join('');
+}
+
+function setActiveWeek(w,btn){
+  activeWeek=w;
+  document.querySelectorAll('#week-selector .toggle-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderWeekDetail(w);
+}
+
+function renderWeekDetail(wn){
+  const wk=PROGRAM.flatMap(p=>p.weeks).find(w=>w.w===wn);
+  if(!wk)return;
+  const container=document.getElementById('program-content');
+  let html=`<div class="card" style="margin-bottom:12px">
+    <div style="font-size:15px;font-weight:600;margin-bottom:4px">Uge ${wk.w} — ${wk.title}</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Dag 5: ${wk.d5}</div>
+    <div class="sessions">`;
+  wk.sess.forEach(s=>{
+    let exHTML='';
+    if(s.ex&&s.ex.length){
+      exHTML=`<table class="ex-table">${s.ex.map(e=>`<tr><td class="exl" data-n="${String(e[0]).replace(/"/g,'&quot;')}">${e[0]}</td><td>${e[1]||''}</td></tr>`).join('')}</table>`;
+    }
+    html+=`<div class="sess ${TYPE_CLASS[s.t]||'s-rest'}">
+      <div class="sess-head"><span class="sess-dot" style="background:${TYPE_COLORS[s.t]||'#6B7280'}"></span><span class="sess-label">${s.l}</span></div>
+      ${s.n?`<div class="sess-note">${s.n}</div>`:''}
+      ${exHTML}
+    </div>`;
+  });
+  html+='</div></div>';
+  container.innerHTML=html;
+}
+
+function renderProgram(){
+  buildWeekSelector();
+  renderWeekDetail(activeWeek);
+}
+
+// CYCLE
+function getCyclePhase(day,len){
+  if(day<=5)return{name:"🔴 Menstruation",rec:"Reducer intensitet. Mobilitet og Zone 2 er perfekt.",bg:"rgba(244,114,182,.12)",color:"#F472B6"};
+  if(day<=13)return{name:"🌱 Follikulær",rec:"Bedste fase til tung styrke. Pres på belastningen.",bg:"rgba(74,222,128,.1)",color:"#4ADE80"};
+  if(day<=16)return{name:"⚡ Ovulation",rec:"Peak power. Ideal til Dag 4 power.",bg:"rgba(251,191,36,.1)",color:"#FBBF24"};
+  return{name:"🌙 Luteal",rec:"Moderat intensitet. Ekstra restitution.",bg:"rgba(167,139,250,.1)",color:"#A78BFA"};
+}
+
+function saveCycleSetup(){
+  const start=document.getElementById('c-start').value;
+  const len=+document.getElementById('c-len').value||28;
+  cycleSetup={start,len};
+  fbSaveField('cycleSetup',cycleSetup);
+  renderCycle();
+}
+
+function renderCycle(){
+  if(cycleSetup.start){
+    document.getElementById('c-start').value=cycleSetup.start;
+    document.getElementById('c-len').value=cycleSetup.len;
+    const start=new Date(cycleSetup.start);
+    const now=new Date();
+    const diff=Math.floor((now-start)/(1000*60*60*24));
+    const dayOfCycle=(diff%cycleSetup.len)+1;
+    const phase=getCyclePhase(dayOfCycle,cycleSetup.len);
+    document.getElementById('current-phase-display').innerHTML=`
+      <div class="current-phase-card" style="background:${phase.bg};border:1px solid ${phase.color}40;margin-bottom:12px">
+        <div style="font-size:16px;font-weight:600;color:${phase.color};margin-bottom:4px">${phase.name}</div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Cyklusdag ${dayOfCycle} af ${cycleSetup.len}</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.5">${phase.rec}</div>
+      </div>`;
+  } else {
+    document.getElementById('current-phase-display').innerHTML=
+      '<div class="empty">Angiv cyklusstart for at se nuværende fase.</div>';
+  }
+  renderCycleEntries();
+}
+
+function saveCycleLog(){
+  const date=document.getElementById('cl-date').value||new Date().toLocaleDateString('da-DK');
+  const day=document.getElementById('cl-day').value;
+  const mood=document.getElementById('cl-mood').value;
+  const energy=document.getElementById('cl-energy').value;
+  const cramps=document.getElementById('cl-cramps').value;
+  const sleep=document.getElementById('cl-sleep').value;
+  const notes=document.getElementById('cl-notes').value;
+  if(!day)return;
+  const phase=getCyclePhase(+day,cycleSetup.len||28);
+  cycleLog.push({date,day,mood,energy,cramps,sleep,notes,phase:phase.name,color:phase.color,id:Date.now()});
+  fbSaveField('cycleLog',cycleLog);
+  document.getElementById('cl-date').value='';
+  document.getElementById('cl-day').value='';
+  document.getElementById('cl-mood').value='';
+  document.getElementById('cl-energy').value='';
+  document.getElementById('cl-cramps').value='';
+  document.getElementById('cl-sleep').value='';
+  document.getElementById('cl-notes').value='';
+  renderCycleEntries();
+}
+
+function renderCycleEntries(){
+  const c=document.getElementById('cycle-entries');
+  if(!cycleLog.length){c.innerHTML='<div class="empty"><div class="empty-icon">🌸</div>Ingen logs endnu.</div>';return;}
+  c.innerHTML=cycleLog.slice().reverse().map(l=>`
+    <div class="log-entry">
+      <div class="entry-top">
+        <span class="entry-tag" style="background:${l.color}20;color:${l.color}">${l.phase}</span>
+        <span class="entry-date">${l.date} · Dag ${l.day}</span>
+      </div>
+      <div class="entry-meta" style="margin-top:6px">
+        ${l.mood?`<span class="entry-chip">😊 Humør ${l.mood}/5</span>`:''}
+        ${l.energy?`<span class="entry-chip">⚡ Energi ${l.energy}/5</span>`:''}
+        ${l.sleep?`<span class="entry-chip">😴 Søvn ${l.sleep}/5</span>`:''}
+        ${l.cramps?`<span class="entry-chip">🔴 Kramper ${l.cramps}/3</span>`:''}
+      </div>
+      ${l.notes?`<div class="entry-body" style="margin-top:6px">${l.notes}</div>`:''}
+    </div>`).join('');
+}
+
+// DIARY
+const TYPE_META={
+  general:{label:'Generel',color:'#9CA3AF'},
+  training:{label:'Træning',color:'#60A5FA'},
+  knee:{label:'Knæ',color:'#FBBF24'},
+  mt:{label:'Muay Thai',color:'#4ADE80'},
+  mental:{label:'Mental',color:'#A78BFA'},
+  coach:{label:'Coach note',color:'#F472B6'}
+};
+
+function selectMood(n){
+  selectedMood=n;
+  document.querySelectorAll('.mood-btn').forEach(b=>{
+    b.classList.toggle('on',+b.dataset.mood===n);
+  });
+}
+
+function saveDiary(){
+  const date=document.getElementById('d-date').value||new Date().toLocaleDateString('da-DK');
+  const type=document.getElementById('d-type').value;
+  const title=document.getElementById('d-title').value;
+  const body=document.getElementById('d-body').value;
+  const knee=document.getElementById('d-knee').value;
+  const energy=document.getElementById('d-energy').value;
+  if(!title&&!body)return;
+  diary.push({date,type,title,body,knee,energy,mood:selectedMood,id:Date.now()});
+  fbSaveField('diary',diary);
+  document.getElementById('d-date').value='';
+  document.getElementById('d-title').value='';
+  document.getElementById('d-body').value='';
+  document.getElementById('d-knee').value='';
+  document.getElementById('d-energy').value='';
+  selectedMood=0;
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('on'));
+  renderDiary();
+}
+
+function deleteDiary(id){
+  diary=diary.filter(e=>e.id!==id);
+  fbSaveField('diary',diary);
+  renderDiary();
+  renderHjem();
+}
+
+function filterDiary(f,btn){
+  diaryFilter=f;
+  document.querySelectorAll('#page-dagbog .toggle-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderDiary();
+}
+
+function entryHTML(e,compact=false){
+  const m=TYPE_META[e.type]||TYPE_META.general;
+  return `<div class="log-entry">
+    <div class="entry-top">
+      <span class="entry-tag" style="background:${m.color}20;color:${m.color}">${m.label}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${e.mood?`<span style="font-size:14px">${MOODS[e.mood-1]}</span>`:''}
+        <span class="entry-date">${e.date}</span>
+        ${!compact?`<button class="del-btn" onclick="deleteDiary(${e.id})">×</button>`:''}
+      </div>
+    </div>
+    ${e.title?`<div class="entry-title">${e.title}</div>`:''}
+    ${e.body&&!compact?`<div class="entry-body">${e.body}</div>`:''}
+    ${e.body&&compact?`<div class="entry-body" style="max-height:40px;overflow:hidden;mask-image:linear-gradient(to bottom,black 60%,transparent)">${e.body}</div>`:''}
+    <div class="entry-meta">
+      ${e.knee?`<span class="entry-chip">🦵 Knæ ${e.knee}/5</span>`:''}
+      ${e.energy?`<span class="entry-chip">⚡ Energi ${e.energy}/5</span>`:''}
+    </div>
+  </div>`;
+}
+
+function renderDiary(){
+  const c=document.getElementById('diary-entries');
+  let filtered=diary.slice().reverse();
+  if(diaryFilter!=='all')filtered=filtered.filter(e=>e.type===diaryFilter);
+  if(!filtered.length){
+    c.innerHTML='<div class="empty"><div class="empty-icon">📓</div>Ingen notater endnu.</div>';
+    return;
+  }
+  c.innerHTML=filtered.map(e=>entryHTML(e)).join('');
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// SESSION LOG
+// ═══════════════════════════════════════════════════════════
+let sessionLogs = load('sessionLogs', []);
+let logFilter = 'all';
+
+function initLogSelectors() {
+  const weekSel = document.getElementById('log-week-sel');
+  const sessSel = document.getElementById('log-sess-sel');
+  if (!weekSel || !sessSel) return;
+  const prevWeek = weekSel.value;
+  const allWeeks = PROGRAM.flatMap(p => p.weeks);
+  weekSel.innerHTML = '<option value="">Vælg uge</option>' +
+    allWeeks.map(w => `<option value="${w.w}">Uge ${w.w} — ${w.title.substring(0,30)}</option>`).join('');
+  // restore selection if it still exists, so re-rendering the Log tab doesn't reset an in-progress pick
+  if (prevWeek && allWeeks.some(w => String(w.w) === prevWeek)) {
+    weekSel.value = prevWeek;
+  }
+  // use onchange (overwrites) instead of addEventListener (stacks) — renderLog() runs every
+  // time this tab opens, and addEventListener here was piling up duplicate handlers
+  weekSel.onchange = onWeekChange;
+  sessSel.onchange = onSessChange;
+  // if a week was already selected, rebuild its session list too
+  if (weekSel.value) onWeekChange();
+}
+
+function onWeekChange() {
+  const raw = document.getElementById('log-week-sel').value;
+  const sessSel = document.getElementById('log-sess-sel');
+  sessSel.innerHTML = '<option value="">Vælg session</option>';
+  document.getElementById('log-exercise-fields').style.display = 'none';
+  document.getElementById('log-submit-row').style.display = 'none';
+  if (raw === '') return;
+  const wn = +raw;
+  const wk = PROGRAM.flatMap(p => p.weeks).find(w => w.w === wn);
+  if (!wk) return;
+  wk.sess.filter(s => s.ex && s.ex.length).forEach((s, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = s.l;
+    sessSel.appendChild(o);
+  });
+  // Build filter buttons
+  buildLogFilters();
+}
+
+function onSessChange() {
+  const weekRaw = document.getElementById('log-week-sel').value;
+  const si = document.getElementById('log-sess-sel').value;
+  const fields = document.getElementById('log-exercise-fields');
+  const submit = document.getElementById('log-submit-row');
+  if (weekRaw === '' || si === '') { fields.style.display = 'none'; submit.style.display = 'none'; return; }
+  const wn = +weekRaw;
+  const wk = PROGRAM.flatMap(p => p.weeks).find(w => w.w === wn);
+  if (!wk) { fields.style.display = 'none'; submit.style.display = 'none'; return; }
+  const sessions = wk.sess.filter(s => s.ex && s.ex.length);
+  const sess = sessions[+si];
+  if (!sess) { fields.style.display = 'none'; submit.style.display = 'none'; return; }
+  // Build exercise input rows
+  fields.style.display = 'block';
+  submit.style.display = 'block';
+  fields.innerHTML = `
+    <div style="font-size:12px;font-weight:600;color:var(--teal);margin-bottom:8px">${sess.l}</div>
+    <div style="display:grid;grid-template-columns:1fr 90px 80px;gap:6px;margin-bottom:4px">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase">Øvelse</div>
+      <div style="font-size:10px;color:var(--text3);text-align:center;text-transform:uppercase">Vægt (kg)</div>
+      <div style="font-size:10px;color:var(--text3);text-align:center;text-transform:uppercase">Reps</div>
+    </div>` +
+    sess.ex.map((e, ei) => `
+    <div class="log-ex-row">
+      <div class="log-ex-name exl" data-n="${String(e[0]).replace(/"/g,'&quot;')}">${e[0]}<div style="font-size:10px;color:var(--teal-dim)">${e[1]||''}</div></div>
+      <input class="log-ex-input" type="number" step="0.5" min="0" placeholder="—" id="lw-${ei}" inputmode="decimal">
+      <input class="log-ex-input" type="number" min="0" placeholder="—" id="lr-${ei}" inputmode="numeric">
+    </div>`).join('');
+}
+
+function saveSessionLog() {
+  const weekRaw = document.getElementById('log-week-sel').value;
+  const si = document.getElementById('log-sess-sel').value;
+  const date = document.getElementById('log-date').value || new Date().toLocaleDateString('da-DK');
+  const knee = document.getElementById('log-knee-score').value;
+  const notes = document.getElementById('log-session-notes').value;
+  if (weekRaw === '' || si === '') return;
+  const wn = +weekRaw;
+  const wk = PROGRAM.flatMap(p => p.weeks).find(w => w.w === wn);
+  if (!wk) return;
+  const sessions = wk.sess.filter(s => s.ex && s.ex.length);
+  const sess = sessions[+si];
+  if (!sess) return;
+  const exercises = sess.ex.map((e, ei) => ({
+    name: e[0],
+    target: e[1] || '',
+    weight: document.getElementById('lw-' + ei)?.value || '',
+    reps: document.getElementById('lr-' + ei)?.value || ''
+  })).filter(e => e.weight || e.reps);
+  if (!exercises.length) return;
+  sessionLogs.push({
+    id: Date.now(), date, week: wn, session: sess.l,
+    sessionType: sess.t, exercises, knee, notes
+  });
+  fbSaveField('sessionLogs', sessionLogs);
+  // Reset
+  document.getElementById('log-week-sel').value = '';
+  document.getElementById('log-sess-sel').innerHTML = '<option value="">Vælg session</option>';
+  document.getElementById('log-exercise-fields').style.display = 'none';
+  document.getElementById('log-submit-row').style.display = 'none';
+  document.getElementById('log-knee-score').value = '';
+  document.getElementById('log-session-notes').value = '';
+  buildLogFilters();
+  renderLog();
+}
+
+function buildLogFilters() {
+  const row = document.getElementById('log-filter-row');
+  const weeks = [...new Set(sessionLogs.map(l => l.week))].sort((a,b)=>a-b);
+  row.innerHTML = `<button class="toggle-btn${logFilter==='all'?' on':''}" onclick="filterLog('all',this)">Alle</button>` +
+    weeks.map(w => `<button class="toggle-btn${logFilter===w?' on':''}" onclick="filterLog(${w},this)">U${w}</button>`).join('');
+}
+
+function filterLog(f, btn) {
+  logFilter = f;
+  document.querySelectorAll('#log-filter-row .toggle-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderLog();
+}
+
+function renderLog() {
+  initLogSelectors();
+  buildLogFilters();
+  const c = document.getElementById('log-history');
+  let logs = sessionLogs.slice().reverse();
+  if (logFilter !== 'all') logs = logs.filter(l => l.week === logFilter);
+  if (!logs.length) {
+    c.innerHTML = '<div class="empty"><div class="empty-icon">📊</div>Ingen logs endnu. Vælg en session ovenfor.</div>';
+    return;
+  }
+  c.innerHTML = logs.map((l, i) => {
+    const typeColor = TYPE_COLORS[l.sessionType] || '#9CA3AF';
+    const kneeColor = !l.knee ? '' : +l.knee <= 2 ? '#4ADE80' : +l.knee <= 5 ? '#FBBF24' : '#F87171';
+    return `<div class="hist-card" onclick="this.classList.toggle('open')">
+      <div class="hist-head">
+        <div>
+          <div class="hist-title">U${l.week} — ${l.session}</div>
+          <div class="hist-date">${l.date}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:${typeColor};font-weight:600">${l.exercises.length} øvelser</div>
+          ${l.knee?`<div class="knee-badge" style="background:${kneeColor}20;color:${kneeColor}">Knæ ${l.knee}/10</div>`:''}
+        </div>
+      </div>
+      <div class="hist-body">
+        ${l.exercises.map(e => `
+          <div class="hist-ex-row">
+            <span class="hist-ex-name">${e.name}</span>
+            <span class="hist-ex-val">${e.weight ? e.weight+'kg' : '—'} × ${e.reps || '—'}</span>
+          </div>`).join('')}
+        ${l.notes ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;font-style:italic">${l.notes}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// EDITOR
+// ═══════════════════════════════════════════════════════════
+let editingPhaseIdx = null;
+let editingWeekIdx = null;
+let editSessDraft = [];
+
+function persistProgram(){
+  fbSaveField('program', PROGRAM);
+}
+
+function renderEditor(){
+  const c = document.getElementById('editor-phases');
+  c.innerHTML = PROGRAM.map((phase, pi) => `
+    <div class="edit-phase-card">
+      <div class="edit-phase-title">
+        <input class="edit-phase-input" value="${escAttr(phase.phase)}" onchange="updatePhaseField(${pi},'phase',this.value)">
+        <button class="icon-btn danger" onclick="deletePhase(${pi})" title="Slet fase">🗑</button>
+      </div>
+      <div class="edit-sess-row">
+        <input class="edit-input" style="width:90px;flex:none" value="${escAttr(phase.wks)}" onchange="updatePhaseField(${pi},'wks',this.value)" placeholder="Uge X-Y">
+        <input class="edit-input" value="${escAttr(phase.pip)}" onchange="updatePhaseField(${pi},'pip',this.value)" placeholder="#hexfarve" style="width:90px;flex:none">
+      </div>
+      <textarea class="edit-note-input" rows="2" onchange="updatePhaseField(${pi},'focus',this.value)" placeholder="Fasebeskrivelse">${escHtml(phase.focus)}</textarea>
+      <div id="weeks-list-${pi}"></div>
+      <div class="edit-actions">
+        <button class="small-btn add" onclick="addWeekToPhase(${pi})">+ Ny uge</button>
+      </div>
+    </div>
+  `).join('');
+
+  PROGRAM.forEach((phase, pi) => {
+    const wl = document.getElementById(`weeks-list-${pi}`);
+    wl.innerHTML = phase.weeks.map((wk, wi) => `
+      <div class="edit-week-item" onclick="openWeekEditor(${pi},${wi})">
+        <span class="ew-num">U${wk.w}</span>
+        <span class="ew-title">${escHtml(wk.title)}</span>
+        <button class="icon-btn danger" onclick="event.stopPropagation();deleteWeek(${pi},${wi})" title="Slet uge">🗑</button>
+      </div>
+    `).join('');
+  });
+}
+
+function escHtml(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function escAttr(s){return escHtml(s);}
+
+function updatePhaseField(pi, field, val){
+  PROGRAM[pi][field] = val;
+  persistProgram();
+}
+
+function addPhase(){
+  const allWeeks = PROGRAM.flatMap(p=>p.weeks.map(w=>w.w));
+  const nextW = allWeeks.length ? Math.max(...allWeeks)+1 : 1;
+  PROGRAM.push({
+    phase: "Ny fase", wks: `Uge ${nextW}`, pip: "#FF5A1F",
+    focus: "Beskrivelse af fasen...",
+    weeks: [{w: nextW, title: "Ny uge", d5: "—", sess: []}]
+  });
+  persistProgram();
+  renderEditor();
+}
+
+function deletePhase(pi){
+  if(!confirm('Slet hele denne fase og alle dens uger?'))return;
+  PROGRAM.splice(pi,1);
+  persistProgram();
+  renderEditor();
+}
+
+function addWeekToPhase(pi){
+  const allWeeks = PROGRAM.flatMap(p=>p.weeks.map(w=>w.w));
+  const nextW = allWeeks.length ? Math.max(...allWeeks)+1 : 1;
+  PROGRAM[pi].weeks.push({w: nextW, title: "Ny uge", d5: "—", sess: []});
+  persistProgram();
+  renderEditor();
+}
+
+function deleteWeek(pi, wi){
+  if(!confirm('Slet denne uge?'))return;
+  PROGRAM[pi].weeks.splice(wi,1);
+  persistProgram();
+  renderEditor();
+}
+
+// ── Week/session modal editor ──
+function openWeekEditor(pi, wi){
+  editingPhaseIdx = pi;
+  editingWeekIdx = wi;
+  const wk = PROGRAM[pi].weeks[wi];
+  editSessDraft = JSON.parse(JSON.stringify(wk.sess));
+  document.getElementById('ed-week-title').value = wk.title;
+  document.getElementById('ed-week-d5').value = wk.d5 || '';
+  renderSessDraft();
+  document.getElementById('sess-editor-overlay').style.display = 'block';
+}
+
+function closeSessEditor(){
+  document.getElementById('sess-editor-overlay').style.display = 'none';
+  editingPhaseIdx = null; editingWeekIdx = null;
+}
+
+function renderSessDraft(){
+  const c = document.getElementById('ed-sessions');
+  c.innerHTML = editSessDraft.map((s, si) => `
+    <div class="edit-sess-card">
+      <div class="edit-sess-row">
+        <select class="edit-select" onchange="updateDraftSess(${si},'t',this.value)">
+          ${['legs','upper','cond','power','mt','run','deload','rest'].map(t=>
+            `<option value="${t}" ${s.t===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+        <input class="edit-input" value="${escAttr(s.l)}" onchange="updateDraftSess(${si},'l',this.value)" placeholder="Session navn">
+        <button class="icon-btn danger" onclick="removeDraftSess(${si})">🗑</button>
+      </div>
+      <input class="edit-note-input" value="${escAttr(s.n||'')}" onchange="updateDraftSess(${si},'n',this.value)" placeholder="Note (valgfri)">
+      <div id="draft-ex-${si}"></div>
+      <div class="edit-actions">
+        <button class="small-btn add" onclick="addDraftExercise(${si})">+ Øvelse</button>
+      </div>
+    </div>
+  `).join('');
+
+  editSessDraft.forEach((s, si) => {
+    const exC = document.getElementById(`draft-ex-${si}`);
+    if(!s.ex) s.ex = [];
+    exC.innerHTML = s.ex.map((e, ei) => `
+      <div class="edit-ex-row">
+        <input class="edit-input" value="${escAttr(e[0])}" onchange="updateDraftEx(${si},${ei},0,this.value)" placeholder="Øvelsesnavn">
+        <input class="edit-input" value="${escAttr(e[1]||'')}" onchange="updateDraftEx(${si},${ei},1,this.value)" placeholder="5×5">
+        <button class="icon-btn danger" onclick="removeDraftEx(${si},${ei})" style="padding:0">×</button>
+      </div>
+    `).join('');
+  });
+}
+
+function updateDraftSess(si, field, val){ editSessDraft[si][field] = val; }
+function removeDraftSess(si){ editSessDraft.splice(si,1); renderSessDraft(); }
+function addSessionToEditor(){
+  editSessDraft.push({t:'legs', l:'Ny session', n:'', ex:[]});
+  renderSessDraft();
+}
+function updateDraftEx(si, ei, idx, val){ editSessDraft[si].ex[ei][idx] = val; }
+function removeDraftEx(si, ei){ editSessDraft[si].ex.splice(ei,1); renderSessDraft(); }
+function addDraftExercise(si){
+  editSessDraft[si].ex.push(['Ny øvelse','']);
+  renderSessDraft();
+}
+
+function saveWeekEdit(){
+  if(editingPhaseIdx===null||editingWeekIdx===null)return;
+  const wk = PROGRAM[editingPhaseIdx].weeks[editingWeekIdx];
+  wk.title = document.getElementById('ed-week-title').value;
+  wk.d5 = document.getElementById('ed-week-d5').value;
+  wk.sess = editSessDraft;
+  persistProgram();
+  closeSessEditor();
+  renderEditor();
+}
+
+// ── Export / Import / Reset ──
+function exportProgram(){
+  const data = JSON.stringify(PROGRAM, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ida_program_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importProgram(evt){
+  const file = evt.target.files[0];
+  if(!file)return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!Array.isArray(data)) throw new Error('Ugyldigt format');
+      PROGRAM = data;
+      persistProgram();
+      renderEditor();
+      alert('Program importeret!');
+    }catch(err){
+      alert('Kunne ikke læse filen. Tjek at det er en gyldig eksporteret JSON-fil.');
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+
+function resetProgram(){
+  if(!confirm('Nulstil hele programmet til den oprindelige version? Dette kan ikke fortrydes.'))return;
+  PROGRAM = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+  persistProgram();
+  renderEditor();
+}
+
+
+// OPERATION
+let opData=load('opData',{date:'2026-12-22',done:{}});
+if(!opData.date)opData.date='2026-12-22';
+const OP_ITEMS=['Book/bekræft operationsdato og forundersøgelse','Spørg kirurgen: resektion eller sutur + restriktioner','Aftal fysioterapeut til genoptræning (start uge 1)','Køb/lån krykker, kølepose og tape til forbinding','Aftal hjælp de første dage (transport, indkøb, mad)','Planlæg arbejde/coaching: aflys eller vikar de første 1-2 uger','Meld afbud til Muay Thai-træning og hold','Stop med tunge/rotation-øvelser – kør prehab 3×/uge','Øv krykke-gang og ben-fri øvelser hjemme','Fyld køleskab/fryser og gør soveplads klar','Pak taske: løse bukser, ladere, id, medicinliste','Følg hospitalets fastekrav og medicininstruks'];
+function persistOp(){save('opData',opData);fbSaveField('opData',opData);}
+function setOpDate(v){opData.date=v;persistOp();renderOp();}
+function toggleOpItem(i){opData.done[i]=!opData.done[i];persistOp();renderOp();}
+function renderOp(){
+  const inp=document.getElementById('op-date');if(!inp)return;
+  inp.value=opData.date||'';
+  const c=document.getElementById('op-count'),ph=document.getElementById('op-phase');
+  if(!opData.date){c.textContent='Ingen dato valgt';ph.textContent='Vælg dato når den er kendt – nedtælling og fase vises her.';}
+  else{
+    const today=new Date();today.setHours(0,0,0,0);
+    const d=Math.round((new Date(opData.date+'T00:00:00')-today)/86400000);
+    if(d>0){c.textContent=d+' dage til operation';ph.textContent=d>14?'Pre-op: byg styrke og kør prehab.':'Sidste fase: fokus på forberedelse, restitution og tjekliste.';}
+    else if(d===0){c.textContent='Operation i dag';ph.textContent='Følg hospitalets instruks. Held og lykke!';}
+    else{const w=Math.floor(-d/7);c.textContent='Post-op: '+(-d)+' dage ('+w+' uger)';ph.textContent=w<2?'Fase 1 – Beroligelse':w<6?'Fase 2 – Bevægelighed & basisstyrke':w<12?'Fase 3 – Styrke':'Fase 4 – Eksplosivitet & retur (efter grønt lys)';}
+  }
+  document.getElementById('op-checklist').innerHTML=OP_ITEMS.map((t,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;color:${opData.done[i]?'var(--text3,#777)':'var(--text2)'};${opData.done[i]?'text-decoration:line-through':''}"><input type="checkbox" ${opData.done[i]?'checked':''} onchange="toggleOpItem(${i})" style="margin-top:2px"><span>${t}</span></label>`).join('');
+}
+
+// ═══ ØVELSES-ANIMATION ═══
+const SIL='M100 54 L92 54 L91 68 Q80 70 68 76 Q52 80 48 96 Q44 118 42 150 Q38 176 34 202 L31 218 Q27 236 30 246 L40 248 L46 238 L47 218 Q52 190 54 154 Q58 126 62 108 Q68 124 70 136 Q74 154 76 172 Q68 194 64 212 Q60 250 63 290 Q64 318 62 340 Q64 370 68 392 L62 408 L86 410 L87 392 Q90 360 90 338 Q92 316 90 296 Q92 262 96 240 L100 226 Z';
+const MUS={
+ front:{
+  delts:{L:['M70 76 Q54 78 50 94 Q48 108 56 118 Q64 106 68 92 Z']},
+  chest:{L:['M72 86 Q84 82 99 88 L99 114 Q86 124 74 114 Q68 100 72 86 Z']},
+  obliques:{L:['M70 120 Q76 118 82 126 L90 132 L92 172 L78 174 Q74 148 70 120 Z','M66 126 L72 124 L74 134 L68 136 Z','M67 140 L73 138 L75 148 L69 150 Z']},
+  abs:{L:['M93 120 L99 120 L99 134 L93 134 Z','M93 137 L99 137 L99 151 L93 151 Z','M93 154 L99 154 L99 168 L93 168 Z','M94 171 L99 171 L99 188 Q95 190 94 186 Z']},
+  biceps:{L:['M54 100 Q61 100 62 114 Q60 134 52 144 Q47 130 49 112 Z']},
+  forearms:{L:['M48 154 Q55 158 53 182 L49 206 Q41 198 42 172 Z']},
+  quads:{L:['M64 232 Q74 236 82 250 L84 292 Q76 302 68 296 Q61 262 64 232 Z','M81 226 Q91 232 91 262 L89 296 Q83 300 81 290 Q77 258 81 226 Z','M89 268 Q94 284 92 300 L86 301 Q84 284 89 268 Z']},
+  adductors:{L:['M93 234 L99 228 L97 262 Q92 276 91 252 Z']},
+  shins:{L:['M70 314 Q77 316 79 350 L75 388 Q70 360 68 330 Z']}
+ },
+ back:{
+  traps:{L:['M99 57 Q92 63 84 68 Q76 74 70 80 Q80 92 90 108 L99 138 Z','M82 86 L98 92 L98 126 Q90 110 82 98 Z']},
+  rdelts:{L:['M70 76 Q54 78 50 94 Q48 108 56 118 Q64 106 68 92 Z','M71 92 L82 92 L84 108 L72 108 Z']},
+  lats:{L:['M68 106 Q78 114 98 140 L98 174 L82 174 Q70 152 68 106 Z']},
+  triceps:{L:['M54 100 Q61 100 63 114 Q61 134 52 144 Q46 130 48 112 Z']},
+  forearms:{L:['M48 154 Q55 158 53 182 L49 206 Q41 198 42 172 Z']},
+  lowback:{L:['M92 142 L99 142 L99 188 L93 188 Z']},
+  glutmed:{L:['M64 186 Q72 180 82 184 L74 202 Q64 200 64 186 Z']},
+  glutes:{L:['M68 190 Q84 186 99 192 L99 228 Q86 242 70 230 Q62 210 68 190 Z']},
+  hams:{L:['M64 238 Q74 242 82 254 L84 298 Q76 304 68 298 Q62 266 64 238 Z','M84 238 Q92 242 94 264 L92 298 Q86 302 84 290 Z']},
+  calves:{L:['M66 306 Q78 308 80 334 Q76 350 70 352 Q64 330 66 306 Z','M70 354 L78 352 L76 388 L70 388 Z']}
+ }
+};
+const DEFS='<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4A4F"/><stop offset=".5" stop-color="#E5202E"/><stop offset="1" stop-color="#A80F1E"/></linearGradient><linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC27A"/><stop offset="1" stop-color="#F0842A"/></linearGradient></defs></svg>';
+function mapSVG(side,p,s){
+  let o='<svg viewBox="20 6 160 410">';
+  o+='<g><path d="'+SIL+'" fill="#BFC3CB" stroke="#7B818C" stroke-width="1.2"/><g transform="translate(200 0) scale(-1 1)"><path d="'+SIL+'" fill="#BFC3CB" stroke="#7B818C" stroke-width="1.2"/></g>';
+  o+='<ellipse cx="100" cy="34" rx="16" ry="20" fill="#BFC3CB" stroke="#7B818C" stroke-width="1.2"/><path d="M92 52 L108 52 L110 66 Q100 70 90 66Z" fill="#BFC3CB" stroke="#7B818C" stroke-width="1"/></g>';
+  for(const [id,d] of Object.entries(MUS[side])){
+    const cls=p.includes(id)?'p':s.includes(id)?'s':'';
+    const sh=d.L.map(x=>'<path d="'+x+'"/>').join('');
+    o+='<g class="mg '+cls+'">'+sh+'<g transform="translate(200 0) scale(-1 1)">'+sh+'</g></g>';
+  }
+  // detalje-linjer
+  if(side==='front')o+='<path d="M100 86 L100 190" stroke="#8B919C" stroke-width=".8" fill="none"/><path d="M100 60 Q100 74 100 86" stroke="#8B919C" stroke-width=".8" fill="none"/>';
+  else o+='<path d="M100 60 L100 190" stroke="#8B919C" stroke-width=".8" fill="none"/>';
+  return o+'</svg>';
+}
+const EXD=[
+ [/nordic/,{p:['hams'],s:['glutes','calves'],m:'curl',c:'Knæl, fødder fastholdt. Lad kroppen falde langsomt fremad (4-5 sek), hold hofte og ryg lige. Grib dig selv med hænderne og pres tilbage op.'}],
+ [/hip thrust|glute bridge/,{p:['glutes'],s:['hams','glutmed','quads','abs'],m:'thrust',c:'Skulderblade på bænk, fødder under knæ. Pres hofterne op til kroppen er lige, klem balden 1-2 sek øverst. Hagen ind, ribben ned – ingen overstrækning i lænden.'}],
+ [/single-leg rdl|b stance|deficit rdl|hex bar rdl|\brdl\b|romanian|good morning/,{p:['hams','glutes'],s:['lowback','traps','forearms'],m:'hinge',c:'Hofte bagud som at lukke en bildør med balden. Let bøjede knæ, ret ryg, stang tæt på kroppen. Mærk strækket i baglåret, og pres hoften frem.'}],
+ [/deadlift|pull-through|reverse hyper/,{p:['glutes','hams'],s:['lowback','quads','traps','forearms'],m:'hinge',c:'Spænd lats, ret ryg, pres gulvet væk. Hofte og skulder stiger sammen. Lås ud med balden øverst – ingen læn tilbage.'}],
+ [/side plank abduction|abduction/,{p:['glutmed','obliques'],s:['glutes','abs','delts'],m:'bob',c:'Sideplanke på underarm, kroppen i en lige linje. Løft det øverste ben kontrolleret op og ned uden at hoften falder.'}],
+ [/copenhagen|side plank|adduct/,{p:['adductors','obliques'],s:['abs','glutmed'],m:'bob',c:'Sidelæns planke med øverste fod på bænk. Løft hoften, hold kroppen i en lige linje. Hold og træk indersiden af låret op.'}],
+ [/tibialis|shin/,{p:['shins'],s:[],m:'calf',c:'Hæl i gulv, tæer op mod skinnebenet. Kontrolleret op og ned. Stabiliserer knæ og ankel.'}],
+ [/calf/,{p:['calves'],s:[],m:'calf',c:'Fuld bevægelse: dyb strækning i bunden, høj top, 1 sek pause øverst. Langsom nedsænkning.'}],
+ [/lateral band walk|abduction|clamshell/,{p:['glutmed'],s:['glutes'],m:'bob',c:'Let bøjede knæ, bånd lige over knæene. Små kontrollerede skridt, knæene må ikke falde indad.'}],
+ [/hamstring curl|leg curl|slider/,{p:['hams'],s:['calves','glutes'],m:'curl',c:'Pres hælen ind mod balden og hold hoften oppe. Langsom retur, ingen fuld knæstrækning under spænding.'}],
+ [/leg press/,{p:['quads','glutes'],s:['hams','calves'],m:'thrust',c:'Højt sæde, stop ved 90° i knæet. Pres gennem hele foden, knæ følger tæerne. Ingen låsning af knæet øverst.'}],
+ [/pull-up|chin-up|back-up/,{p:['lats'],s:['biceps','traps','rdelts','forearms','abs'],m:'pull',c:'Skuldrene væk fra ørerne, træk albuerne mod ribbenene. Hagen over stangen. Sænk langsomt (excentrisk) hvis programmet kræver det.'}],
+ [/pulldown/,{p:['lats'],s:['biceps','rdelts','traps','forearms'],m:'pull',c:'Bryst op, træk stangen mod øverste bryst, albuer ned og ind. Ingen svingende overkrop.'}],
+ [/dead hang|scapular/,{p:['lats','forearms'],s:['traps','rdelts'],m:'pull',c:'Hæng aktivt: skuldre væk fra ørerne, kernen spændt. Greb og skulderstabilitet = fundament for første pull-up.'}],
+ [/face pull|rear delt|reverse fly/,{p:['rdelts'],s:['traps','lats'],m:'press',c:'Træk mod ansigtet med albuerne højt. Roter udad i toppen, klem skulderbladene.'}],
+ [/seal row|chest-supported|pendlay|cable row|row/,{p:['lats','traps'],s:['rdelts','biceps','forearms'],m:'pull',c:'Bryst mod pude/neutral ryg. Træk albuerne bagud og klem skulderbladene. Hold 1 sek, kontrolleret retur.'}],
+ [/lateral raise/,{p:['delts'],s:['traps'],m:'press',c:'Let bøjede albuer. Løft til skulderhøjde, albuer lidt over hænder. Langsom nedsænkning.'}],
+ [/bench|chest press|push-up|incline db press|dips/,{p:['chest','delts','triceps'],s:['abs'],m:'press',c:'Skulderblade ned og sammen, fødder i gulv. Stangen/hanteln ned til brystet, pres op og let ind. Pause 1-2 sek i bunden når der står "pause".'}],
+ [/landmine/,{p:['delts','chest'],s:['triceps','abs','obliques'],m:'press',c:'Hold stangen mod skulderen, pres op og fremad. Spænd balde og mave, undgå at læne tilbage.'}],
+ [/ohp|overhead|arnold|shoulder press/,{p:['delts','triceps'],s:['traps','abs','chest'],m:'press',c:'Balde og mave spændt, ribben ned. Pres lige op, hovedet igennem til sidst. Ingen læn i lænden.'}],
+ [/curl/,{p:['biceps'],s:['forearms'],m:'curl',c:'Albuer ind til siden, ingen sving. Fuld supination i toppen, langsom nedsænkning (2-3 sek).'}],
+ [/tricep|pushdown/,{p:['triceps'],s:['forearms'],m:'press',c:'Albuer fastlåst ind til siden. Pres til fuld strækning og hold 1 sek.'}],
+ [/swing/,{p:['glutes','hams'],s:['lowback','abs','delts','forearms'],m:'swing',c:'Hofte-hinge, ikke squat. Eksplosiv hofteekstension – kettlebellen flyder op til brysthøjde. Ret ryg, spænd balde øverst.'}],
+ [/slam/,{p:['abs','lats'],s:['delts','glutes','triceps'],m:'swing',c:'Løft bolden over hovedet, slå ned med hele kroppen. Ingen rotation. Fang igen med bøjede knæ.'}],
+ [/sled|drag|push/,{p:['quads','glutes'],s:['calves','hams','delts','abs'],m:'bob',c:'Lav krop, ret ryg. Kraftige skridt, drej ikke i knæene. Baglæns træk er skånsomt for knæet.'}],
+ [/emom|tabata/,{p:['quads','lats'],s:['glutes','abs','delts','triceps'],m:'pull',c:'Hold tempoet hvert minut. Brug resten af minuttet som pause. Ingen hop – kun ski erg og airdyne.'}],
+ [/ski erg/,{p:['lats','abs'],s:['triceps','glutes','delts','quads'],m:'pull',c:'Hofte-hinge og træk med lats. Lange, rolige tag, bevægelse fra hofte og overkrop.'}],
+ [/battle rope/,{p:['delts','abs'],s:['forearms','biceps','glutes'],m:'press',c:'Let bøjede knæ, bølger fra skuldre. Hold kernen stram, ingen rotation.'}],
+ [/airdyne|zone 2|løb|cykel|run/,{p:['quads','hams'],s:['glutes','calves','abs'],m:'bob',c:'Rolig zone 2: kan føre samtale. Flad overflade. Log knæreaktion bagefter.'}],
+ [/carry|farmer/,{p:['forearms','traps'],s:['abs','obliques','glutmed','delts'],m:'bob',c:'Høj brystkasse, lige gang. Stram mave, skuldre ned. Små, stabile skridt.'}],
+ [/plank|dead bug|pallof|core/,{p:['abs','obliques'],s:['glutes','delts'],m:'bob',c:'Rib ned, balde spændt, neutral ryg. Ingen rotation – kernen modstår bevægelsen.'}],
+ [/mobil/,{p:[],s:[],m:'bob',c:'Rolig, smertefri bevægelsesudstrækning. Ånd langsomt.'}]
+];
+function exInfo(n){const k=n.toLowerCase();for(const [r,d] of EXD)if(r.test(k))return d;return {p:[],s:[],m:'bob',c:'Fokusér på kontrol, tempo og smertefri bevægelse. Log din vægt og dine reps.'};}
+// ═══ MENNESKE-ANIMATION v2 ═══
+const FL={th:48,sh:46,ua:34,fa:32,T:62,nk:9,hr:11};
+const R=Math.PI/180,G=224,GL=234;
+const W={th:20,sh:14,ua:12,fa:10,T:27};
+const C={SK:'#D5D8DF',SKD:'#A9AEB9',OL:'#5B616D',EQ:'#6B717D',DK:'#2B2D33',OR:'#FF5A1F',MT:'#8B919C',HR:'#3A2A22'};
+const f1=n=>(+n).toFixed(1);
+function ik(a,b,l1,l2,s){let dx=b[0]-a[0],dy=b[1]-a[1];let d=Math.hypot(dx,dy);const ang=Math.atan2(dy,dx);d=Math.max(Math.abs(l1-l2)+.5,Math.min(d,l1+l2-.5));const c=(l1*l1+d*d-l2*l2)/(2*l1*d);const a1=Math.acos(Math.max(-1,Math.min(1,c)));const k=ang+s*a1;return{m:[a[0]+l1*Math.cos(k),a[1]+l1*Math.sin(k)],e:[a[0]+d*Math.cos(ang),a[1]+d*Math.sin(ang)]};}
+function ln(a,b,w,c,x){return `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x||''}/>`;}
+function ci(p,r,fill,st,sw,x){return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${fill}" stroke="${st||'none'}" stroke-width="${sw||0}" ${x||''}/>`;}
+function rc(x,y,w,h,fill,rx){return `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${rx===undefined?3:rx}" fill="${fill}"/>`;}
+const plate=(c,r)=>ci(c,r||14,C.DK,'#111',1.5)+ci(c,(r||14)*.3,'#9aa0ab');
+const dbl=(c,dark)=>ci(c,7.5,dark?'#4a4d55':C.DK,'#111',1.2)+ci(c,2.6,C.OR);
+const kbl=(c,dark)=>`<path d="M${f1(c[0]-6)} ${f1(c[1]+4)} Q${f1(c[0])} ${f1(c[1]-8)} ${f1(c[0]+6)} ${f1(c[1]+4)}" fill="none" stroke="${dark?'#4a4d55':C.DK}" stroke-width="3.2"/>`+ci([c[0],c[1]+11],9.5,dark?'#4a4d55':C.DK,'#111',1.2);
+const legs2=(x1,x2,y)=>rc(x1,y,5,GL-y,C.EQ,1)+rc(x2,y,5,GL-y,C.EQ,1);
+function solve(P){
+  const hip=P.hip;let S;
+  if(P.sh)S=P.sh;else{const t=P.t*R;S=[hip[0]+FL.T*Math.sin(t),hip[1]-FL.T*Math.cos(t)];}
+  const ta=Math.atan2(S[0]-hip[0],-(S[1]-hip[1])),ha=ta+(P.ht||0)*R;
+  const up=[Math.sin(ha),-Math.cos(ha)];
+  const nk=[S[0]+FL.nk*up[0],S[1]+FL.nk*up[1]],hd=[S[0]+(FL.nk+FL.hr)*up[0],S[1]+(FL.nk+FL.hr)*up[1]];
+  const leg=(ank,knee)=>{if(knee)return{k:knee,a:ank};const r=ik(hip,ank,FL.th,FL.sh,P.kb||-1);return{k:r.m,a:r.e}};
+  const L1=leg(P.ank,P.knee),L2=P.ank2?leg(P.ank2,P.knee2):leg(P.ank,P.knee);
+  const sc=P.as||1;
+  const arm=(abs,rel,el)=>{const tg=abs?abs:[S[0]+rel[0],S[1]+rel[1]];if(el)return{e:el,h:tg};const r=ik(S,tg,FL.ua*sc,FL.fa*sc,P.eb||1);return{e:r.m,h:r.e}};
+  const ang=a=>{const r=a*R,h=[S[0]+65.5*Math.sin(r),S[1]+65.5*Math.cos(r)];return{e:[(S[0]+h[0])/2,(S[1]+h[1])/2],h}};
+  const A1=P.aa!==undefined?ang(P.aa):arm(P.ha,P.h||[4,65],P.el);
+  const A2=P.aa2!==undefined?ang(P.aa2):(P.ha2||P.h2)?arm(P.ha2,P.h2,P.el2):A1;
+  return{hip,S,nk,hd,up,L1,L2,A1,A2,two:!!(P.ha2||P.h2)};
+}
+function hl(a,b,t0,t1,side,w,cls){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=uy,ny=-ux,off=side*w*.2;const p=t=>[a[0]+dx*t+nx*off,a[1]+dy*t+ny*off];return ln(p(t0),p(t1),f1(w*.6),cls==='p'?'#E5202E':'#FF9A3D',`class="hl ${cls}"`);}
+function bodyFig(P,pr,sc,type,ph,opt){
+  const J=solve(P),{hip,S,nk,hd,up,L1,L2,A1,A2}=J;
+  const limb=(pts,ws,fill)=>{let s='';for(let i=0;i<pts.length-1;i++)s+=ln(pts[i],pts[i+1],ws[i]+2.6,C.OL);for(let i=0;i<pts.length-1;i++)s+=ln(pts[i],pts[i+1],ws[i],fill);return s;};
+  const foot=(a,ft,col)=>{const f=(ft||0)*R;const e=[a[0]+16*Math.cos(f),a[1]+16*Math.sin(f)];const b=[a[0],a[1]+ (Math.abs(ft||0)<15?3:0)],e2=[e[0],e[1]+(Math.abs(ft||0)<15?3:0)];return ln(b,e2,9+2.6,C.OL)+ln(b,e2,9,col);};
+  const E=(PZ[type].eq||(()=>({})))(J,P,ph,opt||{})||{};
+  let o=E.b||'';
+  // fjern arm + ben
+  o+=limb([S,A2.e,A2.h],[W.ua,W.fa],C.SKD)+ci(A2.h,5,C.SKD,C.OL,1.2);
+  o+=limb([hip,L2.k,L2.a],[W.th,W.sh],C.SKD)+foot(L2.a,P.ft2===undefined?P.ft:P.ft2,'#C9511F');
+  o+=E.m||'';
+  // torso
+  const dl=Math.hypot(hip[0]-S[0],hip[1]-S[1])||1,d=[(hip[0]-S[0])/dl,(hip[1]-S[1])/dl],n=[d[1],-d[0]];
+  const gl=[hip[0]-n[0]*5-d[0]*1,hip[1]-n[1]*5-d[1]*1],bu=[S[0]+d[0]*18+n[0]*7,S[1]+d[1]*18+n[1]*7];
+  o+=ln(hip,S,W.T+2.6,C.OL)+ci(gl,14.8,C.OL)+ci(bu,9.3,C.OL)+ln(S,nk,9+2.6,C.OL);
+  o+=ln(hip,S,W.T,C.SK)+ci(gl,13.5,C.SK)+ci(bu,8,C.SK)+ln(S,nk,9,C.SK);
+  // hår + hoved
+  const bk=[-up[1],up[0]].map(v=>-v);// bagud
+  const back=[-Math.cos(Math.atan2(up[0],-up[1])),-Math.sin(Math.atan2(up[0],-up[1]))];
+  o+=ci([hd[0]+back[0]*13+up[0]*3,hd[1]+back[1]*13+up[1]*3],5.5,C.HR,C.OL,1);
+  o+=ci([hd[0]+back[0]*2.5+up[0]*2.5,hd[1]+back[1]*2.5+up[1]*2.5],FL.hr+1.2,C.HR,C.OL,1);
+  o+=ci(hd,FL.hr,C.SK,C.OL,1.2);
+  // nært ben
+  o+=limb([hip,L1.k,L1.a],[W.th,W.sh],C.SK)+foot(L1.a,P.ft,C.OR);
+  const ov={quads:[hip,L1.k,.08,.92,1,W.th],hams:[hip,L1.k,.08,.92,-1,W.th],glutes:[hip,L1.k,-.12,.3,-1,W.th+6],calves:[L1.k,L1.a,.12,.78,-1,W.sh],shins:[L1.k,L1.a,.18,.85,1,W.sh],adductors:[hip,L1.k,.1,.8,0,W.th],glutmed:[hip,L1.k,-.1,.22,0,W.th+2],
+   chest:[S,hip,.1,.44,1,W.T],abs:[S,hip,.5,.95,1,W.T],obliques:[S,hip,.45,.9,.3,W.T],lowback:[S,hip,.6,1,-1,W.T],lats:[S,hip,.18,.68,-1,W.T],traps:[S,hip,-.06,.22,-1,W.T]};
+  const av={biceps:[S,A1.e,.12,.9,1,W.ua],triceps:[S,A1.e,.12,.9,-1,W.ua],forearms:[A1.e,A1.h,.1,.9,0,W.fa]};
+  const mk=(tab,id,c)=>{const q=tab[id];return q?hl(q[0],q[1],q[2],q[3],q[4],q[5],c):''};
+  sc.forEach(id=>o+=mk(ov,id,'s'));pr.forEach(id=>o+=mk(ov,id,'p'));
+  // nær arm
+  o+=limb([S,A1.e,A1.h],[W.ua,W.fa],C.SK);
+  sc.forEach(id=>o+=mk(av,id,'s'));pr.forEach(id=>o+=mk(av,id,'p'));
+  const dl2=id=>(id==='delts'||id==='rdelts');
+  sc.filter(dl2).slice(0,1).forEach(()=>o+=ci(S,7.5,'#FF9A3D','none',0,'class="hl s"'));
+  pr.filter(dl2).slice(0,1).forEach(()=>o+=ci(S,7.5,'#E5202E','none',0,'class="hl p"'));
+  o+=ci(A1.h,5,C.SK,C.OL,1.2);
+  o+=E.f||'';
+  const gr=PZ[type].nog?'':ln([6,GL],[214,GL],2,'#9aa0ab');
+  return `<svg viewBox="0 -28 220 274" xmlns="http://www.w3.org/2000/svg">${gr}${o}</svg>`;
+}
+// ── forfra-figur ──
+function frontFig(P,pr,sc,type){
+  const cx=P.cx,hy=P.hy,sy=hy-60;let o='';
+  const shL=[cx-21,sy],shR=[cx+21,sy],hpL=[cx-11,hy],hpR=[cx+11,hy];
+  const a=P.arm*R,e=(P.elb||0)*R;
+  const arm=(sh,sg)=>{const el=[sh[0]+sg*34*Math.sin(a),sh[1]+34*Math.cos(a)];return{e:el,h:[el[0]+sg*32*Math.sin(a+e),el[1]+32*Math.cos(a+e)]}};
+  const AL=arm(shL,-1),AR=arm(shR,1);
+  const fl=[P.fl,226],fr=[P.fr,226];
+  const kn=(h,f,sg)=>[(h[0]+f[0])/2+sg*(P.kn||2),(h[1]+f[1])/2];
+  const kL=kn(hpL,fl,-1),kR=kn(hpR,fr,1);
+  const limb=(pts,ws,fill)=>{let s='';for(let i=0;i<pts.length-1;i++)s+=ln(pts[i],pts[i+1],ws[i]+2.6,C.OL);for(let i=0;i<pts.length-1;i++)s+=ln(pts[i],pts[i+1],ws[i],fill);return s;};
+  const ft=f=>`<ellipse cx="${f1(f[0])}" cy="229" rx="8" ry="4.5" fill="${C.OR}" stroke="${C.OL}" stroke-width="1.2"/>`;
+  o+=limb([hpL,kL,fl],[W.th,W.sh],C.SK)+limb([hpR,kR,fr],[W.th,W.sh],C.SK)+ft(fl)+ft(fr);
+  if(type==='bandwalk')o+=ln(kL,kR,4,C.OR);
+  const tp=`M${cx-23} ${sy-5} Q${cx} ${sy-11} ${cx+23} ${sy-5} L${cx+15} ${sy+36} Q${cx+22} ${hy-6} ${cx+21} ${hy+8} L${cx-21} ${hy+8} Q${cx-22} ${hy-6} ${cx-15} ${sy+36} Z`;
+  o+=`<path d="${tp}" fill="${C.SK}" stroke="${C.OL}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  const H=(c,r,cl)=>ci(c,r,cl==='p'?'#E5202E':'#FF9A3D','none',0,`class="hl ${cl}"`);
+  const fm=(id,cl)=>{if(id==='delts'||id==='rdelts')return H(shL,8,cl)+H(shR,8,cl);if(id==='traps')return H([cx-9,sy-6],6,cl)+H([cx+9,sy-6],6,cl);if(id==='glutmed')return H([cx-18,hy-2],7.5,cl)+H([cx+18,hy-2],7.5,cl);if(id==='glutes')return H([cx-9,hy+4],8,cl)+H([cx+9,hy+4],8,cl);if(id==='quads')return hl(hpL,kL,.1,.9,0,W.th,cl)+hl(hpR,kR,.1,.9,0,W.th,cl);if(id==='abs')return hl([cx,sy+22],[cx,hy-4],0,1,0,16,cl);return''};
+  sc.forEach(id=>o+=fm(id,'s'));pr.forEach(id=>o+=fm(id,'p'));
+  o+=limb([shL,AL.e,AL.h],[W.ua,W.fa],C.SK)+limb([shR,AR.e,AR.h],[W.ua,W.fa],C.SK);
+  if(pr.includes('delts')||pr.includes('rdelts'))o+=H(shL,7,'p')+H(shR,7,'p');
+  o+=ci(AL.h,5,C.SK,C.OL,1.2)+ci(AR.h,5,C.SK,C.OL,1.2);
+  if(type==='latraise')[AL.h,AR.h].forEach(h=>{o+=rc(h[0]-3,h[1]-9,6,18,C.DK,2)+rc(h[0]-5,h[1]-11,10,5,C.DK,1)+rc(h[0]-5,h[1]+6,10,5,C.DK,1)});
+  o+=ln([cx,sy-6],[cx,sy-14],11.6,C.OL)+ln([cx,sy-6],[cx,sy-14],9,C.SK);
+  o+=ci([cx,sy-28],12.5,C.HR,C.OL,1)+ci([cx,sy-25],11,C.SK,C.OL,1.2)+`<path d="M${cx-11} ${sy-27} Q${cx} ${sy-42} ${cx+11} ${sy-27} Q${cx} ${sy-33} ${cx-11} ${sy-27}Z" fill="${C.HR}"/>`;
+  return `<svg viewBox="0 -28 220 274" xmlns="http://www.w3.org/2000/svg">${ln([6,GL],[214,GL],2,'#9aa0ab')}${o}</svg>`;
+}
+// ── udstyr ──
+const padBack=(J,off,t0,t1)=>{const {hip,S}=J;const dl=Math.hypot(hip[0]-S[0],hip[1]-S[1]),d=[(hip[0]-S[0])/dl,(hip[1]-S[1])/dl],n=[d[1],-d[0]];const p=t=>[S[0]+(hip[0]-S[0])*t+n[0]*off,S[1]+(hip[1]-S[1])*t+n[1]*off];return[p(t0),p(t1)]};
+const EQ={
+ plate:(J)=>({f:plate(J.A1.h,14)}),
+ plateBig:(J,P,ph,o)=>({f:(o.band?ln([J.A1.h[0],J.A1.h[1]],[J.A1.h[0],GL-2],3,C.OR):'')+plate(J.A1.h,18)}),
+ db:(J)=>({b:J.two?dbl(J.A2.h,1):'',f:dbl(J.A1.h)}),
+ kb:(J)=>({f:kbl(J.A1.h)}),
+ kb2:(J)=>({b:kbl([J.A2.h[0]-3,J.A2.h[1]],1),f:kbl(J.A1.h)}),
+ ball:(J)=>({f:ci([J.A1.h[0]+3,J.A1.h[1]-6],12,C.OR,'#111',1.3)}),
+ thrust:(J)=>({b:rc(12,178,56,12,C.EQ)+legs2(20,56,190),f:plate(J.A1.h,16)}),
+ bench:(J)=>({b:rc(20,184,116,10,C.EQ)+legs2(32,118,194),f:plate(J.A1.h,16)}),
+ incline:(J)=>{const p=padBack(J,-18,-.25,.98);return{b:ln(p[0],p[1],9,C.EQ)+rc(100,199,44,8,C.EQ)+legs2(108,134,207)+ln(p[0],[p[0][0]+4,GL],5,C.EQ)+(J.two?'':''),f:dbl(J.A1.h)}},
+ bar:(J,P,ph,o)=>({b:ln([76,16],[124,16],4.5,C.MT)+ci([76,16],3.5,C.EQ)+ci([124,16],3.5,C.EQ)+(o.band?ln([106,16],[J.L1.a[0]+6,J.L1.a[1]+4],3.2,C.OR):'')}),
+ pulldown:(J)=>({b:rc(78,199,40,8,C.EQ)+rc(94,207,6,GL-207,C.EQ,1)+rc(118,158,26,8,C.EQ)+rc(140,158,6,GL-158,C.EQ,1)+ln([101,-28],J.A1.h,1.6,C.MT),f:ci(J.A1.h,3.5,C.DK)}),
+ csrow:(J)=>{const p=padBack(J,18,.12,.98);return{b:ln(p[0],p[1],9,C.EQ)+ln([(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],[150,GL],6,C.EQ)+ln([112,GL-2],[184,GL-2],5,C.EQ),f:dbl(J.A1.h)}},
+ sealrow:(J)=>({b:rc(4,153,172,9,C.EQ)+legs2(18,156,162),f:plate(J.A1.h,14)}),
+ landmine:(J)=>({m:ln([206,GL-3],J.A1.h,4.5,C.MT)+ci([206,GL-3],5,C.DK)}),
+ cableTop:(x)=>(J)=>({b:rc(x+14,-28,7,GL+28,C.EQ,1)+ln([x+14,-20],J.A1.h,1.6,C.MT),f:ci(J.A1.h,3.5,C.DK)}),
+ facepull:(J)=>({b:rc(208,-28,7,GL+28,C.EQ,1)+ln([208,62],J.A1.h,1.6,C.MT),f:ci(J.A1.h,3.5,C.DK)}),
+ pullthrough:(J)=>({b:rc(2,150,7,GL-150,C.EQ,1)+ln([8,214],J.A1.h,1.6,C.MT)}),
+ revhyper:(J)=>({b:rc(104,138,86,10,C.EQ)+legs2(122,178,148)}),
+ seatcalf:(J)=>({b:rc(50,191,42,8,C.EQ)+rc(68,199,6,GL-199,C.EQ,1)+rc(112,229,26,5,C.EQ,1),f:plate([J.L1.k[0]-6,J.L1.k[1]-22],11)}),
+ wall:()=>({b:rc(48,-28,12,GL+28,'#B9BDC6',0)}),
+ skierg:(J)=>({b:rc(176,-28,8,GL+28,C.EQ,1)+rc(160,GL-6,40,6,C.EQ,1)+ln([178,-16],J.A1.h,1.6,C.MT),f:ci(J.A1.h,3.5,C.DK)}),
+ sled:(J)=>({b:ln([190,226],[190,100],5,C.EQ)+ln([208,226],[208,118],5,C.EQ)+rc(174,224,44,8,C.DK)+ci([199,212],10,C.DK,'#111',1.2)+ci([199,196],10,C.DK,'#111',1.2)}),
+ sleddrag:(J)=>({b:ln(J.A1.h,[176,216],2,C.OR)+rc(174,212,40,14,C.DK)+ci([194,202],10,C.DK,'#111',1.2)}),
+ ropes:(J,P,ph)=>{const rope=(h,off,col)=>{let d='';for(let i=0;i<=14;i++){const u=i/14,x=h[0]+(214-h[0])*u,y=h[1]+(GL-3-h[1])*u+Math.sin(u*9-ph*2*Math.PI*2+off)*10*(1-u)*(u>0?1:0);d+=(i?'L':'M')+f1(x)+' '+f1(y);}return `<path d="${d}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`};return{b:rope(J.A2.h,Math.PI,'#8a6a4a'),f:rope(J.A1.h,0,'#B8895B')+ci([214,GL-3],4,C.DK)}},
+ bike:(J,P,ph)=>{const c=[114,198],th=ph*2*Math.PI,p1=[c[0]+15*Math.cos(th),c[1]+15*Math.sin(th)],p2=[c[0]-15*Math.cos(th),c[1]-15*Math.sin(th)];return{b:ci([168,196],30,'none',C.MT,3.5)+ci([168,196],22,'none','#B9BDC6',1.5)+ci([168,196],5,C.EQ)+ln(c,[168,196],5,C.EQ)+ln([88,160],[112,198],5,C.EQ)+rc(70,154,32,8,C.DK,4)+ln([150,196],[150,112],5,C.EQ)+ln([72,GL-2],[200,GL-2],5,C.EQ)+ln([112,198],[92,GL-2],5,C.EQ)+ln(c,p2,4,C.MT)+ln(J.A2.h,[150,150],3.5,C.EQ),f:ci(c,6,C.DK)+ln(c,p1,4,C.DK)+ln(J.A1.h,[150,150],3.5,C.EQ)}},
+ nordic:()=>({b:rc(54,229,34,5,C.EQ,2),f:rc(8,205,28,9,C.EQ,4)}),
+ copen:()=>({b:rc(190,206,28,9,C.EQ)+legs2(194,210,215)}),
+ legpress:(J)=>{const a=J.L1.a,u=[.8,-.6],q=[a[0]+u[0]*9,a[1]+u[1]*9],v=[.6,.8];const A=[q[0]-v[0]*30,q[1]-v[1]*30],B=[q[0]+v[0]*8,q[1]+v[1]*8];const p=padBack(J,-18,-.2,1);return{b:ln(p[0],p[1],9,C.EQ)+rc(70,208,40,8,C.EQ)+ln([60,GL-2],[210,GL-2],5,C.EQ)+ln([100,214],[210,132],4,C.MT),f:ln(A,B,6,C.DK)+ci([q[0]+u[0]*12,q[1]+u[1]*12],11,C.DK,'#111',1.2)}}
+};
+const tw=Math.PI*2;
+const PZ={
+ rdl:{eq:EQ.plate,A:{hip:[100,131],t:3,ank:[104,G],h:[4,65],ht:0},B:{hip:[64,144],t:68,ank:[104,G],h:[2,65],ht:-22}},
+ deadlift:{eq:EQ.plateBig,A:{hip:[100,131],t:3,ank:[104,G],h:[4,65],ht:0},B:{hip:[60,160],t:72,ank:[104,G],h:[2,65],ht:-28}},
+ bstance:{eq:EQ.db,A:{hip:[100,131],t:3,ank:[106,G],ank2:[80,220],ft2:40,ft:0,h:[4,65],ht:0},B:{hip:[66,144],t:68,ank:[106,G],ank2:[80,220],ft2:40,ft:0,h:[2,65],ht:-22}},
+ slrdl:{eq:EQ.db,A:{hip:[130,131],t:3,ank:[134,G],ank2:[128,G],ft:0,ft2:0,h:[4,65],ht:0},B:{hip:[106,140],t:76,ank:[136,G],ank2:[16,160],ft:0,ft2:90,h:[2,62],ht:-25}},
+ pullthrough:{eq:EQ.pullthrough,A:{hip:[100,131],t:3,ank:[104,G],ha:[104,138],ht:0},B:{hip:[70,142],t:60,ank:[104,G],ha:[82,172],ht:-22}},
+ revhyper:{eq:EQ.revhyper,A:{hip:[110,124],t:90,ank:[114,216],ha:[190,150],el:[180,140],ft:70,ht:-20},B:{hip:[110,124],t:90,ank:[18,118],ha:[190,150],el:[180,140],ft:90,ht:-20}},
+ thrust:{eq:EQ.thrust,A:{hip:[112,206],sh:[62,170],ank:[172,G],ha:[114,192],el:[86,188],ht:22},B:{hip:[124,174],sh:[62,170],ank:[172,G],ha:[126,160],el:[92,172],ht:40}},
+ thrust1:{eq:EQ.thrust,A:{hip:[112,206],sh:[62,170],ank:[172,G],ank2:[180,170],ha:[114,192],el:[86,188],ht:22},B:{hip:[124,174],sh:[62,170],ank:[172,G],ank2:[204,140],ha:[126,160],el:[92,172],ht:40}},
+ bridge:{A:{hip:[98,212],sh:[38,214],ank:[146,G],ha:[82,226],el:[60,224],ht:8},B:{hip:[104,186],sh:[42,212],ank:[146,G],ha:[82,226],el:[60,224],ht:28}},
+ slider:{A:{hip:[96,208],sh:[36,214],ank:[186,222],ha:[80,226],el:[58,224],ft:-70,ht:10},B:{hip:[100,190],sh:[40,212],ank:[150,222],ha:[80,226],el:[58,224],ft:-70,ht:26}},
+ bench:{eq:EQ.bench,A:{hip:[118,170],t:-90,ank:[150,G],ha:[64,150],el:[72,188]},B:{hip:[118,170],t:-90,ank:[150,G],ha:[58,104],el:[57,137]}},
+ incline:{eq:EQ.incline,A:{hip:[112,186],t:-50,ank:[152,G],ha:[78,124],el:[76,160]},B:{hip:[112,186],t:-50,ank:[152,G],ha:[70,78],el:[67,112]}},
+ pullup:{eq:EQ.bar,nog:1,A:{hip:[100,144],sh:[100,82],ank:[94,226],ha:[100,16],el:[100,49],ht:0,ft:30},B:{hip:[99,88],sh:[95,26],ank:[93,170],ha:[100,16],el:[105,46],ht:-10,ft:30}},
+ hang:{eq:EQ.bar,nog:1,ms:2600,A:{hip:[100,144],sh:[100,82],ank:[94,226],ha:[100,16],el:[100,49],ft:30},B:{hip:[100,137],sh:[100,75],ank:[94,219],ha:[100,16],el:[101,45],ft:30}},
+ pulldown:{eq:EQ.pulldown,A:{hip:[96,186],t:-8,ank:[140,G],ha:[98,60],el:[93,92]},B:{hip:[96,186],t:-12,ank:[140,G],ha:[104,114],el:[90,150]}},
+ csrow:{eq:EQ.csrow,A:{hip:[114,170],t:45,ank:[40,G],ha:[160,190],el:[159,158],ft:70,ht:-20},B:{hip:[114,170],t:45,ank:[40,G],ha:[144,150],el:[134,118],ft:70,ht:-20}},
+ sealrow:{eq:EQ.sealrow,A:{hip:[104,140],t:90,ank:[12,140],ha:[168,204],el:[167,172],ft:90,ht:-30},B:{hip:[104,140],t:90,ank:[12,140],ha:[160,166],el:[150,130],ft:90,ht:-30}},
+ row:{eq:EQ.plate,A:{hip:[78,140],t:60,ank:[104,G],ha:[135,173],el:[133,141],ht:-20},B:{hip:[78,140],t:60,ank:[104,G],ha:[124,140],el:[112,108],ht:-20}},
+ ohp:{eq:EQ.plate,A:{hip:[100,131],t:0,ank:[102,G],ha:[110,64],el:[108,98]},B:{hip:[100,131],t:0,ank:[102,G],ha:[102,4],el:[101,37]}},
+ arnold:{eq:EQ.db,A:{hip:[100,131],t:0,ank:[102,G],ha:[110,62],el:[108,96]},B:{hip:[100,131],t:0,ank:[102,G],ha:[102,4],el:[101,37]}},
+ landmine:{eq:EQ.landmine,A:{hip:[100,131],t:4,ank:[114,G],ank2:[86,G],ha:[118,70],el:[110,100]},B:{hip:[102,131],t:9,ank:[114,G],ank2:[86,G],ha:[138,24],el:[124,48]}},
+ curl:{eq:EQ.db,A:{hip:[100,131],t:0,ank:[102,G],ha:[104,134],el:[101,102]},B:{hip:[100,131],t:0,ank:[102,G],ha:[117,76],el:[102,103]}},
+ inccurl:{eq:EQ.incline,A:{hip:[96,186],t:-30,ank:[142,G],ha:[66,197],el:[65,165]},B:{hip:[96,186],t:-30,ank:[142,G],ha:[85,140],el:[67,166]}},
+ pushdown:{eq:EQ.cableTop(120),A:{hip:[100,131],t:4,ank:[102,G],ha:[130,84],el:[105,102]},B:{hip:[100,131],t:4,ank:[102,G],ha:[111,133],el:[105,102]}},
+ facepull:{eq:EQ.facepull,A:{hip:[100,131],t:-4,ank:[110,G],ank2:[88,G],ha:[158,66],el:[127,68]},B:{hip:[98,131],t:-7,ank:[110,G],ank2:[88,G],ha:[112,58],el:[82,60]}},
+ swing:{eq:EQ.kb,ms:1300,A:{hip:[74,142],t:60,ank:[106,G],aa:-38,ht:-25},B:{hip:[100,131],t:-3,ank:[104,G],aa:86,ht:0}},
+ calf:{eq:EQ.db,A:{hip:[100,130],t:0,ank:[100,G],h:[4,65],ft:0},B:{hip:[100,119],t:0,ank:[100,213],h:[4,65],ft:40}},
+ seatcalf:{eq:EQ.seatcalf,A:{hip:[70,178],t:-3,ank:[118,G],ha:[112,164],el:[84,150],ft:0},B:{hip:[70,178],t:-3,ank:[118,213],ha:[112,154],el:[84,146],ft:40}},
+ tib:{eq:EQ.wall,A:{hip:[84,134],t:-6,ank:[106,G],h:[2,64],ft:0},B:{hip:[84,134],t:-6,ank:[106,G],h:[2,64],ft:-34}},
+ skierg:{eq:EQ.skierg,A:{hip:[100,128],t:2,ank:[102,G],ha:[120,10],ht:0},B:{hip:[86,144],t:42,ank:[102,G],ha:[104,170],ht:-25}},
+ slam:{eq:EQ.ball,ms:1300,A:{hip:[100,126],t:-4,ank:[102,G],aa:184,ht:0},B:{hip:[86,148],t:48,ank:[102,G],aa:4,ht:-25}},
+ mob:{ms:2800,A:{hip:[100,130],t:0,ank:[102,G],aa:176,ht:0},B:{hip:[84,138],t:112,ank:[102,G],aa:14,ht:10}},
+ nordic:{eq:EQ.nordic,ms:2600,A:{hip:[70,174],t:0,knee:[70,222],ank:[22,224],ha:[94,124],el:[74,145],ft:180},B:{hip:[106.8,191],t:50,knee:[70,222],ank:[22,224],ha:[180,210],el:[166,182],ft:180}},
+ plank:{ms:2400,A:{hip:[118,202],sh:[58,190],ank:[210,214],ha:[88,227],el:[58,226],ft:90,ht:-30},B:{hip:[118,200],sh:[58,189],ank:[210,214],ha:[88,227],el:[58,226],ft:90,ht:-30}},
+ sideplank:{A:{hip:[118.5,204],sh:[58,190],ank:[208,220],ank2:[208,225],ha:[88,227],el:[58,226],ft:-90,ft2:-90,ht:-8},B:{hip:[118.5,203],sh:[58,190],ank:[207,175],ank2:[208,225],ha:[88,227],el:[58,226],ft:-90,ft2:-90,ht:-8}},
+ copen:{eq:EQ.copen,A:{hip:[119,206],sh:[58,190],ank:[212,196],ank2:[170,226],ha:[88,227],el:[58,226],ft:-90,ft2:0,ht:-8},B:{hip:[120,192.5],sh:[58,190],ank:[212,196],ank2:[182,212],ha:[88,227],el:[58,226],ft:-90,ft2:0,ht:-8}},
+ legpress:{eq:EQ.legpress,A:{hip:[84,196],t:-50,ank:[130,172],ha:[102,208],el:[72,186],ft:-127},B:{hip:[84,196],t:-50,ank:[160,150],ha:[102,208],el:[72,186],ft:-127}},
+ idle:{ms:2600,A:{hip:[100,130],t:0,ank:[102,G],h:[4,65]},B:{hip:[100,133],t:2,ank:[102,G],h:[5,64]}},
+ sledpush:{eq:EQ.sled,ms:1300,fn:ph=>{const th=ph*tw,lg=o=>{const a=th+o,s=Math.sin(a);return[68+38*Math.cos(a),G-(s<0?-s*16:0)]};return{hip:[84,150+1.5*Math.cos(2*th)],t:50,ank:lg(0),ank2:lg(Math.PI),ha:[190,112],ft:20,ht:-30}}},
+ sleddrag:{eq:EQ.sleddrag,ms:1700,fn:ph=>{const th=-ph*tw,lg=o=>{const a=th+o,s=Math.sin(a);return[90+24*Math.cos(a),G-(s>0?s*12:0)]};return{hip:[90,144+1.2*Math.cos(2*th)],t:-14,ank:lg(0),ank2:lg(Math.PI),ha:[120,128],ft:0,ht:8}}},
+ ropes:{eq:EQ.ropes,ms:900,fn:ph=>{const s=Math.sin(ph*tw);return{hip:[92,148],t:22,ank:[108,G],ank2:[90,G],ha:[152,122+17*s],ha2:[152,122-17*s],ht:-18}}},
+ bike:{eq:EQ.bike,ms:1500,fn:ph=>{const th=ph*tw,pd=o=>[114+15*Math.cos(th+o)-4,198+15*Math.sin(th+o)-9],s=Math.sin(th);return{hip:[84,146],t:30,ank:pd(0),ank2:pd(Math.PI),ha:[150+8*s,108],ha2:[150-8*s,108],ft:8,ht:-22}}},
+ run:{ms:1100,fn:ph=>{const th=ph*tw,lg=o=>{const a=th+o,s=Math.sin(a);return[100+32*Math.cos(a),G-(s<0?-s*28:0)]},c=Math.cos(th);return{hip:[100,131+2*Math.cos(2*th)],t:9,ank:lg(0),ank2:lg(Math.PI),h:[4-22*c,36],h2:[4+22*c,36],as:.9,ft:0}}},
+ carry:{eq:EQ.kb2,ms:1700,fn:ph=>{const th=ph*tw,lg=o=>{const a=th+o,s=Math.sin(a);return[100+20*Math.cos(a),G-(s<0?-s*10:0)]};return{hip:[100,130+1*Math.cos(2*th)],t:2,ank:lg(0),ank2:lg(Math.PI),h:[3,64],h2:[1,64],ft:0}}},
+ latraise:{front:1,A:{cx:110,hy:132,arm:9,elb:5,fl:96,fr:124},B:{cx:110,hy:132,arm:86,elb:4,fl:96,fr:124}},
+ bandwalk:{front:1,ms:1500,A:{cx:96,hy:142,arm:14,elb:-60,fl:80,fr:112,kn:6},B:{cx:106,hy:142,arm:14,elb:-60,fl:80,fr:132,kn:6}}
+};
+function figType(n){const k=n.toLowerCase(),T=(r)=>r.test(k);
+ if(T(/side plank/))return'sideplank';if(T(/copenhagen/))return'copen';if(T(/plank|dead bug|pallof/))return'plank';
+ if(T(/dead hang|scapular/))return'hang';if(T(/pull-up|chin-up|back-up/))return'pullup';
+ if(T(/pulldown/))return'pulldown';
+ if(T(/seal row/))return'sealrow';if(T(/chest-supported/))return'csrow';if(T(/row/))return'row';
+ if(T(/incline.*press/))return'incline';if(T(/bench|chest press/))return'bench';
+ if(T(/landmine/))return'landmine';if(T(/arnold|shoulder press|db press/))return'arnold';if(T(/ohp|overhead/))return'ohp';
+ if(T(/face pull|rear delt/))return'facepull';if(T(/lateral raise/))return'latraise';
+ if(T(/pushdown|tricep/))return'pushdown';
+ if(T(/nordic/))return'nordic';if(T(/hamstring curl|leg curl|slider/))return'slider';
+ if(T(/incline.*curl/))return'inccurl';if(T(/curl/))return'curl';
+ if(T(/leg press/))return'legpress';
+ if(T(/ski erg/))return'skierg';if(T(/tabata/))return'bike';if(T(/slam/))return'slam';if(T(/swing/))return'swing';
+ if(T(/single-leg hip thrust|glute bridge \(single|single-leg glute/))return'thrust1';if(T(/hip thrust/))return'thrust';if(T(/glute bridge/))return'bridge';
+ if(T(/seated calf/))return'seatcalf';if(T(/tibialis/))return'tib';if(T(/calf/))return'calf';
+ if(T(/single-leg rdl/))return'slrdl';if(T(/b stance/))return'bstance';if(T(/pull-through/))return'pullthrough';if(T(/reverse hyper/))return'revhyper';
+ if(T(/rdl|romanian|good morning/))return'rdl';if(T(/deadlift/))return'deadlift';
+ if(T(/sled push|sled sprint|prowler/))return'sledpush';if(T(/drag/))return'sleddrag';
+ if(T(/battle rope/))return'ropes';
+ if(T(/løb|run|jog/))return'run';
+ if(T(/airdyne|bike|cykel|zone 2/))return'bike';
+ if(T(/carry|farmer/))return'carry';if(T(/band walk|lateral band/))return'bandwalk';
+ if(T(/mobil|stretch/))return'mob';
+ return'idle';}
+const lerp=(a,b,u)=>a+(b-a)*u,lv=(a,b,u)=>a.map((x,i)=>lerp(x,b[i],u));
+function mixPose(A,B,u){const o={};const keys=new Set([...Object.keys(A),...Object.keys(B)]);for(const k of keys){const a=A[k],b=B[k];if(a===undefined)o[k]=b;else if(b===undefined)o[k]=a;else o[k]=Array.isArray(a)?lv(a,b,u):lerp(a,b,u);}return o;}
+function figFrame(type,ph,pr,sc,opt){const Z=PZ[type];
+  if(Z.fn)return bodyFig(Z.fn(ph%1),pr,sc,type,ph%1,opt);
+  const p2=(ph*2)%2,u=p2<1?p2:2-p2,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,P=mixPose(Z.A,Z.B,e);
+  return Z.front?frontFig(P,pr,sc,type):bodyFig(P,pr,sc,type,ph,opt);}
+let figRAF=0;
+function startFig(box,name,d){
+  cancelAnimationFrame(figRAF);
+  const type=figType(name),Z=PZ[type],t0=performance.now(),per=Z.fn?(Z.ms||1500):(Z.ms||1900)*2,opt={band:/band/i.test(name)};
+  const frame=now=>{box.innerHTML=figFrame(type,((now-t0)/per)%1,d.p,d.s,opt);figRAF=requestAnimationFrame(frame);};
+  figRAF=requestAnimationFrame(frame);
+}
+function openEx(n){
+  if(!document.getElementById('gP'))document.body.insertAdjacentHTML('beforeend',DEFS);
+  const d=exInfo(n);
+  document.getElementById('exm-t').textContent=n;
+  document.getElementById('exm-front').innerHTML=mapSVG('front',d.p,d.s);
+  document.getElementById('exm-back').innerHTML=mapSVG('back',d.p,d.s);
+  startFig(document.getElementById('exm-fig'),n,d);
+  const NM={chest:'Bryst',delts:'Skuldre',biceps:'Biceps',triceps:'Triceps',forearms:'Underarme',abs:'Mave',obliques:'Skrå mavemuskler',adductors:'Inderlår',quads:'Forlår',shins:'Skinneben',traps:'Trapez',rdelts:'Bagskulder',lats:'Lats (ryg)',lowback:'Lænd',glutmed:'Sidebalde',glutes:'Balde',hams:'Baglår',calves:'Lægge'};
+  document.getElementById('exm-cue').innerHTML=(d.p.length?'<b style="color:#E5202E">Hoved:</b> '+d.p.map(x=>NM[x]).join(', ')+'<br>':'')+(d.s.length?'<b style="color:#FF9A3D">Hjælp:</b> '+d.s.map(x=>NM[x]).join(', ')+'<br>':'')+'<br>'+d.c;
+  document.getElementById('exm').classList.add('on');
+}
+function closeEx(){cancelAnimationFrame(figRAF);document.getElementById('exm').classList.remove('on');}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.exl');if(t&&t.dataset.n)openEx(t.dataset.n);});
+
+// INIT
+document.getElementById('d-date').value=new Date().toISOString().split('T')[0];
+document.getElementById('log-date').value=new Date().toISOString().split('T')[0];
+document.getElementById('cl-date').value=new Date().toISOString().split('T')[0];
+if(cycleSetup.start)document.getElementById('c-start').value=cycleSetup.start;
+renderHjem();
+</script>
+</body>
+</html>
